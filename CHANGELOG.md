@@ -1,5 +1,9 @@
 # Netplan GUI Changelog
 
+## 1.4.0 (12/24/2026)
+
+- update packages (Angular 22)
+
 ## 1.3.0 (7/5/2025) - [Issue #12](https://github.com/xinthose/Netplan-GUI/issues/12)
 
 - update packages (Angular 20)
