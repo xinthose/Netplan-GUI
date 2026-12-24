@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormGroup, FormBuilder, Validators, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
 
 // services
@@ -35,6 +35,7 @@ import { environment } from '../../environments/environment';
   selector: "app-network",
   templateUrl: "./network.component.html",
   styleUrls: ["./network.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class NetworkComponent implements OnInit {

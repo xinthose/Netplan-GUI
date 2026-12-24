@@ -2,7 +2,7 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
+    "rootDir": ".",
     "outDir": "./dist/out-tsc",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -19,7 +19,7 @@
     "target": "ESNext",
     "module": "ESNext",
     "lib": [
-      "ESNext",
+      "ES2025",
       "dom"
     ],
     "resolveJsonModule": true,

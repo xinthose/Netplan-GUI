@@ -1,9 +1,9 @@
 // Angular
-import { NgModule, Pipe, PipeTransform } from '@angular/core';
+import { NgModule, Pipe, PipeTransform, provideZoneChangeDetection } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 // Forms
 import { FormsModule, ReactiveFormsModule, AbstractControl, FormControl } from '@angular/forms';
@@ -88,13 +88,14 @@ export class FormControlPipe implements PipeTransform {
         FormControlPipe
     ],
     providers: [
+        provideZoneChangeDetection(),
         FilterService,
         {
             provide: HTTP_INTERCEPTORS,
             useClass: HttpErrorInterceptor,
             multi: true
         },
-        provideHttpClient(withInterceptorsFromDi())
+        provideHttpClient(withXhr(), withInterceptorsFromDi())
     ]
 })
 export class AppModule { }

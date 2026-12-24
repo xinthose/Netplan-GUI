@@ -1,16 +1,19 @@
 # Notes for Developers
 
-## Create App
+## Set up the app
 
-- `npm i -g @angular/cli`
-- `ng new netplan-gui`
-- `npm i change @types/chance`
+- Use Node.js 26 and run `npm ci` from the repository root.
+- Keep your Telerik key in `%APPDATA%\Telerik\telerik-license.txt` on Windows or `~/.telerik/telerik-license.txt` on Linux and macOS. Run `npx kendo-ui-license activate` after renewing the key or if npm skips the licensing install script.
+- Install Google Chrome for the Karma and Playwright tests.
 
 ## Bench Testing
 
 ### app
 
-- `ng serve`
+- `npm start`
+- `npm run lint`
+- `npm test -- --watch=false --browsers=ChromeHeadless`
+- `npm run e2e` starts its own local server on port 4200.
 
 ### REST
 
@@ -27,17 +30,12 @@
 
 ## Update Packages
 
-- `npm install -g npm-check-updates`
-- `ncu -u`
-- `npm i --force`
+- Check `npm outdated --include=dev` and the [Angular compatibility table](https://angular.dev/reference/versions).
+- Use `npm run ng -- update @angular/core @angular/cli` for Angular migrations.
+- Angular 22 requires TypeScript 6.0.x. Check peer dependencies before upgrading TypeScript.
 
 ## Package Documentation
 
 - [Kendo UI for Angular](https://www.telerik.com/kendo-angular-ui/components/)
 - [Bootstrap](https://getbootstrap.com)
 - [FastAPI](https://fastapi.tiangolo.com/)
-
-## Troubleshooting
-
-- `ERROR in The Angular Compiler requires TypeScript >=4.4.2 and <4.6.0 but 4.62 was found instead.`
-  - `npm i typescript@">=4.4.2 <4.6.0"`

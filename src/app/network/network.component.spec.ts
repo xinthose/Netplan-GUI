@@ -1,3 +1,4 @@
+import { AppModule } from '../app.module';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NetworkComponent } from './network.component';
@@ -8,7 +9,7 @@ describe('NetworkComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ NetworkComponent ]
+      imports: [AppModule]
     })
     .compileComponents();
   });
@@ -16,6 +17,7 @@ describe('NetworkComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(NetworkComponent);
     component = fixture.componentInstance;
+    spyOn(component, 'refreshNetwork').and.resolveTo();
     fixture.detectChanges();
   });
 

@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 
 // services
 import { NetplanGUIService } from "../netplan-gui.service";
@@ -15,6 +15,7 @@ import { environment } from '../../environments/environment';
     selector: 'app-commands',
     templateUrl: './commands.component.html',
     styleUrls: ['./commands.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CommandsComponent implements OnInit {
