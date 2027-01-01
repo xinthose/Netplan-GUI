@@ -1,11 +1,24 @@
 "use strict";
 const express = require("express");
 const http = require("node:http");
+const https = require("node:https");
+const { readFileSync } = require("node:fs");
+const { X509Certificate } = require("node:crypto");
+const { isIP } = require("node:net");
 const app = express();
+const tls = {
+  key: readFileSync(process.env.NETPLAN_TLS_KEY || "/etc/netplan-gui/server.key"),
+  cert: readFileSync(process.env.NETPLAN_TLS_CERT || "/etc/netplan-gui/server.crt")
+};
+const certificate = new X509Certificate(tls.cert);
 const port = process.env.PORT || 3000;
 
 app.use((req, res, next) => {
-  if (!["127.0.0.1", "localhost"].includes(req.hostname)) return res.sendStatus(403);
+  // Accept the interface receiving this request or a DNS name on our certificate.
+  const host = req.hostname;
+  if (!host || (isIP(host) ? host !== req.socket.localAddress : !certificate.checkHost(host))) {
+    return res.sendStatus(403);
+  }
   res.set("X-Frame-Options", "DENY");
   res.set("X-Content-Type-Options", "nosniff");
   res.set("Cache-Control", "no-store");
@@ -43,4 +56,7 @@ app.get(/^\/(?:[\w.-]+\.(?:js|css|ico)|(?:assets|media)\/[\w.-]+\.(?:svg|png|ttf
 app.get(["/", "/index.html", "/network", "/commands"], (req, res) => {
   res.sendFile("index.html", { root: __dirname });
 });
-app.listen(port, "127.0.0.1", () => console.log("Netplan GUI listening on port " + port));
+const server = https.createServer(tls, app);
+server.listen(port, "0.0.0.0", () => {
+  console.log("Netplan GUI listening over HTTPS on port " + server.address().port);
+});

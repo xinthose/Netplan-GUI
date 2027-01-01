@@ -40,6 +40,28 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.file.stat().st_mode & 0o777, 0o600)
         return yaml.safe_load(self.file.read_text())["network"]
 
+    def test_ethernet_status(self):
+        devices = rest.SYSTEM_ROOT / "sys/class/net"
+        for name in ("eno1", "wlp10s0"):
+            port = devices / name
+            (port / "device").mkdir(parents=True)
+            (port / "type").write_text("1")
+            (port / "operstate").write_text("up\n")
+
+        def status(index):
+            response = self.client.get(f"/get_eth{index}_status")
+            self.assertEqual(response.status_code, 200)
+            return response.json()["response"]
+
+        self.assertEqual(status(0), "eno1: up")
+        self.assertEqual(status(1), "Ethernet 2: no wired interface detected.")
+        (devices / "eth0").mkdir()
+        (devices / "eth0/operstate").write_text("down\n")
+        self.assertEqual(status(0), "eth0: down")
+        self.assertEqual(status(1), "eno1: up")
+        (devices / "eno1").rename(devices / "eth1")
+        self.assertEqual(status(1), "eth1: up")
+
     def test_auth(self):
         self.assertEqual(self.client.get("/get_interfaces", auth=None).status_code, 401)
         self.assertEqual(self.client.post("/apply", auth=("admin", "bad")).status_code, 401)
@@ -47,6 +69,28 @@ class ApiTest(unittest.TestCase):
         del self.client.headers["X-Netplan-GUI"]
         self.assertEqual(self.client.post("/apply").status_code, 403)
         self.runner.assert_not_called()
+
+    def test_logs_rotate_and_clear_without_recording_secrets(self):
+        path = rest.LOG_DIR / rest.LOG_NAME
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.save("/submitWiFi", WIFI)
+        self.client.get("/get_interfaces?token=private-query", auth=None)
+        text = self.client.get("/logs").text
+        self.assertIn("Netplan GUI API started", text)
+        self.assertIn("POST /submitWiFi 200", text)
+        self.assertIn("GET /get_interfaces 401", text)
+        for secret in ("test-admin", "test-password", "private-query"):
+            self.assertNotIn(secret, text)
+
+        handler = rest.logger.handlers[0]
+        with patch.object(handler, "maxBytes", 1):
+            for i in range(5):
+                rest.logger.info("rotation %d", i)
+        self.assertEqual(len(rest.logs()), 4)
+        self.assertTrue(all(p.stat().st_mode & 0o777 == 0o600 for p in rest.logs()))
+        self.assertIn("rotation 1", self.client.get("/logs").text)
+        self.assertEqual(self.client.post("/clear_all_log_files").status_code, 200)
+        self.assertNotIn("rotation", self.client.get("/logs").text)
 
     def test_auth_fails_closed(self):
         rest.PASSWORD.chmod(0o644)

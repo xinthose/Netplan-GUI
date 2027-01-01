@@ -8,7 +8,7 @@ export default defineConfig({
   outputDir: './.angular/playwright',
   use: { baseURL, channel: 'chrome' },
   webServer: {
-    command: `npm start -- --host 127.0.0.1 --port ${port}`,
+    command: `npm start -- --host 127.0.0.1 --ssl=false --port ${port}`,
     url: baseURL,
     timeout: 120000,
   },

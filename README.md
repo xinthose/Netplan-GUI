@@ -12,7 +12,7 @@
 
 ## Upgrading to 1.4.0
 
-The GUI now requires an administrator password and listens on localhost. Use SSH port forwarding for remote access. Submit validates and saves the selected configuration. Apply saved settings activates all saved changes and may interrupt connectivity. Follow the [upgrade instructions](INSTRUCTIONS.md#upgrade-from-13) before replacing a running installation.
+Manage the device from another computer on your LAN at `https://<device-ip>:3000`. The GUI requires an administrator password and a TLS certificate. Only the GUI needs to be reachable from the LAN. Submit validates and saves the selected configuration. Apply saved settings activates all saved changes and may interrupt connectivity. Follow the [upgrade instructions](INSTRUCTIONS.md#upgrade-from-13) before replacing a running installation.
 
 ## Features
 

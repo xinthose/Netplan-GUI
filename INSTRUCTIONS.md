@@ -32,6 +32,25 @@ Create the administrator password once. Store it in a password manager. To rotat
 cat /etc/netplan-gui/password
 ```
 
+## Configure LAN access
+
+The web server listens on all IPv4 interfaces. Before starting it, restrict inbound TCP port 3000 to trusted management clients using the host or network firewall. Keep port 8080 private. For example, with an active default-deny UFW firewall, replace the example subnet in `ufw allow from 192.168.4.0/24 to any port 3000 proto tcp` with your management subnet. Check for existing broader rules.
+
+Use a certificate trusted by the client computers with the device's stable DNS name or LAN IP in its subject alternative names. Install the PEM certificate chain at `/etc/netplan-gui/server.crt` and its private key at `/etc/netplan-gui/server.key` with mode 600 on the key. To use different paths, set `NETPLAN_TLS_CERT` and `NETPLAN_TLS_KEY` before starting the GUI. The server requires both files.
+
+For a small private LAN without a certificate authority, create a self-signed certificate once on the device. Replace the example IP with the address shown by `ip -4 -brief address`. These commands create new files, so skip them if you already installed a certificate.
+
+```sh
+LAN_IP=192.168.4.40
+(umask 077 && openssl req -x509 -newkey rsa:3072 -noenc -days 365 \
+  -subj "/CN=$LAN_IP" -addext "subjectAltName=IP:$LAN_IP,IP:127.0.0.1,DNS:localhost" \
+  -addext "basicConstraints=critical,CA:FALSE" \
+  -keyout /etc/netplan-gui/server.key -out /etc/netplan-gui/server.crt)
+openssl x509 -in /etc/netplan-gui/server.crt -noout -fingerprint -sha256
+```
+
+Verify the fingerprint through a trusted channel before trusting the public certificate on each client. Keep the key on the device. Renew the certificate before expiry or if the address changes, then restart the GUI with `pm2 restart netplan-gui` and update client trust.
+
 ## Install and start
 
 Extract the contents of the release ZIP directly into a fresh `/opt/netplan-gui` directory. Adjust the archive path below. Verify that `server.js` is in that directory.
@@ -62,15 +81,10 @@ Follow any startup instructions printed by PM2. Both processes should be online.
 
 ## Connect and save
 
-Open <http://127.0.0.1:3000> and sign in as `admin` with the generated password. For remote administration, forward the port from your workstation and open the same URL there.
-
-```sh
-ssh -N -L 3000:127.0.0.1:3000 user@device
-```
-
-Both services bind to loopback. Keep ports 3000 and 8080 private. Use the SSH tunnel for remote access because HTTP Basic credentials require a protected transport. Close the browser session when finished.
+From a computer on the management LAN, open `https://<device-ip>:3000` (for example, `https://192.168.4.40:3000`) or use the DNS name on the certificate. Verify the certificate before signing in as `admin` with the generated password. The GUI forwards `/api/` to FastAPI on the device at `127.0.0.1:8080`. Close the browser session when finished.
 
 - **Submit** validates the candidate with Netplan and saves it to disk. A reboot can activate saved settings.
 - **Apply saved settings** runs `netplan apply` for the whole host after confirmation. This can drop your connection. There is no automatic rollback. For remote changes, keep console access available and consider using `netplan try` from the console instead.
 - Leave the password blank to keep the stored credentials for the same Wi-Fi SSID. For a new SSID, enter its password or explicitly select **Open network**.
-- Use **Logs** or `pm2 logs` for diagnostics. The authenticated log view shows up to 64 KiB per application log. If the API fails to start, check the virtual environment, the file paths, and `/var/log/netplan-gui`. Use `ip link` to check interface names and MAC addresses.
+- Use **Logs** or `pm2 logs` for diagnostics. The API writes `/var/log/netplan-gui/netplan-gui-rest.log` and keeps three 20 MiB backups. The authenticated log view shows the last 64 KiB of each log, including backups. **Clear All Log Files** clears backups too.
+- If the API fails to start, check the virtual environment, the file paths, and `/var/log/netplan-gui`. Use `ip link` to check interface names and MAC addresses.

@@ -223,7 +223,7 @@ export class CommandsComponent implements OnInit {
   async getEth0Status() {
     try {
       // show loading icon
-      this.loadingGetEth1Status = true;
+      this.loadingGetEth0Status = true;
 
       // submit
       const data: { "response": string } = await this.netplanGuiService.getEth0Status();
@@ -242,10 +242,10 @@ export class CommandsComponent implements OnInit {
       });
 
       // hide loading icon
-      this.loadingGetEth1Status = false;
+      this.loadingGetEth0Status = false;
     } catch (error: any) {
       this.logger.error(`${this.logID}getEth0Status >> error = ${error}`);
-      this.loadingGetEth1Status = false;
+      this.loadingGetEth0Status = false;
       throw new Error(error);
     }
   }
@@ -253,7 +253,7 @@ export class CommandsComponent implements OnInit {
   async getEth1Status() {
     try {
       // show loading icon
-      this.loadingGetEth0Status = true;
+      this.loadingGetEth1Status = true;
 
       // submit
       const data: { "response": string } = await this.netplanGuiService.getEth1Status();
@@ -272,10 +272,10 @@ export class CommandsComponent implements OnInit {
       });
 
       // hide loading icon
-      this.loadingGetEth0Status = false;
+      this.loadingGetEth1Status = false;
     } catch (error: any) {
-      this.logger.error(`${this.logID}getEth0Status >> error = ${error}`);
-      this.loadingGetEth0Status = false;
+      this.logger.error(`${this.logID}getEth1Status >> error = ${error}`);
+      this.loadingGetEth1Status = false;
       throw new Error(error);
     }
   }

@@ -1,5 +1,6 @@
 """Local administration API. Run a single worker to serialize Netplan updates."""
 
+import logging
 import os
 import secrets
 import shutil
@@ -7,6 +8,8 @@ import subprocess
 import tempfile
 import threading
 import time
+from contextlib import asynccontextmanager
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import yaml
@@ -21,9 +24,51 @@ import models
 NETPLAN = Path(os.getenv("NETPLAN_FILE", "/etc/netplan/01-network-manager-all.yaml"))
 PASSWORD = Path(os.getenv("NETPLAN_PASSWORD_FILE", "/etc/netplan-gui/password"))
 LOG_DIR = Path("/var/log/netplan-gui")
+LOG_NAME = "netplan-gui-rest.log"
+LOG_BACKUPS = 3
+logger = logging.getLogger("netplan_gui.rest")
+logger.setLevel(logging.INFO)
+logger.propagate = False
 SYSTEM_ROOT = Path("/")
 LOCK = threading.Lock()
 basic = HTTPBasic(realm="Netplan GUI")
+
+
+class PrivateRotatingHandler(RotatingFileHandler):
+    def _open(self):
+        # Apply private permissions on every new file, including after rollover.
+        def opener(path, flags):
+            return os.open(path, flags | os.O_NOFOLLOW, 0o600)
+
+        return open(self.baseFilename, self.mode, encoding=self.encoding, opener=opener)
+
+
+def file_handler(directory):
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return PrivateRotatingHandler(
+        directory / LOG_NAME, maxBytes=20 * 1024 * 1024,
+        backupCount=LOG_BACKUPS, encoding="utf-8"
+    )
+
+
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        handler = file_handler(LOG_DIR)
+    except PermissionError:
+        if os.geteuid() == 0:
+            raise
+        handler = file_handler(Path.home() / ".local/state/netplan-gui")
+    app.state.log_dir = Path(handler.baseFilename).parent
+    handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    logger.addHandler(handler)
+    try:
+        logger.info("Netplan GUI API started")
+        yield
+    finally:
+        logger.info("Netplan GUI API stopped")
+        logger.removeHandler(handler)
+        handler.close()
 
 
 def authorize(request: Request, credentials: HTTPBasicCredentials = Depends(basic)):
@@ -42,8 +87,22 @@ def authorize(request: Request, credentials: HTTPBasicCredentials = Depends(basi
         raise HTTPException(403, "Missing request header")
 
 
-app = FastAPI(dependencies=[Depends(authorize)], openapi_url=None)
+app = FastAPI(dependencies=[Depends(authorize)], openapi_url=None, lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+
+
+@app.middleware("http")
+async def log_request(request: Request, call_next):
+    # Log only known route names, never raw URLs, credentials or request bodies.
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        route = getattr(request.scope.get("route"), "path", "<unknown>")
+        level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
+        logger.log(level, "%s %s %d", request.method, route, status)
 
 
 @app.exception_handler(RequestValidationError)
@@ -220,7 +279,10 @@ def submit_wifi(data: models.SubmitWiFi):
 
 
 def logs():
-    return [p for p in LOG_DIR.glob("netplan-gui*.log") if not p.is_symlink() and p.is_file()]
+    directory = app.state.log_dir
+    paths = sorted(directory.glob("netplan-gui*.log"))
+    paths.extend(directory / f"{LOG_NAME}.{n}" for n in range(1, LOG_BACKUPS + 1))
+    return [p for p in paths if not p.is_symlink() and p.is_file()]
 
 
 @app.get("/logs", response_class=PlainTextResponse)
@@ -269,11 +331,37 @@ def get_ip_a():
     return {"response": subprocess.check_output(["ip", "a"], text=True)}
 
 
+def ethernet_status(index):
+    devices = SYSTEM_ROOT / "sys/class/net"
+    expected = f"eth{index}"
+    port = devices / expected
+    try:
+        if not port.exists():
+            # Reserve any ports already renamed by Netplan. Use predictable
+            # Linux Ethernet names for the other slots, excluding Wi-Fi.
+            slot = 1 if index == 1 and not (devices / "eth0").exists() else 0
+            candidates = sorted(
+                path for path in devices.glob("en*")
+                if (path / "device").exists() and not (path / "wireless").exists()
+                and (path / "type").read_text().strip() == "1"
+            )
+            if slot >= len(candidates):
+                return {"response": f"Ethernet {index + 1}: no wired interface detected."}
+            port = candidates[slot]
+        state = (port / "operstate").read_text().strip()
+    except FileNotFoundError:
+        return {"response": f"Ethernet {index + 1}: interface unavailable."}
+    except OSError as error:
+        logger.error("Cannot read %s status: %s", expected, error)
+        raise HTTPException(503, "Cannot read Ethernet status.") from None
+    return {"response": f"{port.name}: {state}"}
+
+
 @app.get("/get_eth0_status")
 def get_eth0_status():
-    return {"response": Path("/sys/class/net/eth0/operstate").read_text()}
+    return ethernet_status(0)
 
 
 @app.get("/get_eth1_status")
 def get_eth1_status():
-    return {"response": Path("/sys/class/net/eth1/operstate").read_text()}
+    return ethernet_status(1)

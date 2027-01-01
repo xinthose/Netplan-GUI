@@ -6,7 +6,7 @@
 - Fix DHCP and disabled-interface Submit buttons, Wi-Fi grid visibility and grid initialization.
 - Fix first-time Wi-Fi setup, open networks and removal. Preserve saved credentials without returning them to browsers.
 - Preserve unrelated devices and bridge DNS when saving. Validate YAML before replacing the file and add a separate confirmed Apply action.
-- Require administrator authentication, bind services to loopback and protect logs. State changes now require POST and an X-Netplan-GUI header.
+- Require administrator authentication, serve the GUI over HTTPS on the LAN, keep FastAPI on loopback and protect logs. State changes now require POST and an X-Netplan-GUI header.
 - Use a locked uv environment and Uvicorn under PM2. Exclude local Python environments from releases and use bundled Roboto.
 - **Upgrade required.** Follow [the new installation steps](INSTRUCTIONS.md) to set a password and replace the previous PM2 entries.
 
