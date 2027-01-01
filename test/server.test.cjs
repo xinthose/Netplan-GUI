@@ -55,4 +55,18 @@ test("HTTPS GUI serves the bundle and proxies authenticated API requests", { tim
   const authorization = "Basic dGVzdA==";
   const response = await get("/api/get_interfaces", { authorization });
   assert.deepEqual(JSON.parse(response.body), ["127.0.0.1:" + api.address().port, "/get_interfaces", authorization]);
+
+  await t.test("limits static files, pages and API requests together", async () => {
+    assert.equal(response.headers["ratelimit-limit"], "120");
+    const remaining = Number(response.headers["ratelimit-remaining"]);
+    assert.equal(remaining, 116);
+    for (let i = 0; i < remaining; i++) {
+      assert.equal((await get("/favicon.ico")).status, 200);
+    }
+    for (const route of ["/favicon.ico", "/network", "/api/get_interfaces"]) {
+      const blocked = await get(route);
+      assert.equal(blocked.status, 429);
+      assert.ok(Number(blocked.headers["retry-after"]) > 0);
+    }
+  });
 });

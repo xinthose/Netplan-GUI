@@ -1,5 +1,6 @@
 "use strict";
 const express = require("express");
+const { rateLimit } = require("express-rate-limit");
 const http = require("node:http");
 const https = require("node:https");
 const { readFileSync } = require("node:fs");
@@ -24,6 +25,14 @@ app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+
+// Share a per-client budget across the GUI, static files and API proxy.
+app.use(rateLimit({
+  windowMs: 60_000,
+  limit: 120,
+  standardHeaders: "draft-6",
+  legacyHeaders: false
+}));
 
 // Keep the API on the same origin and forward only the headers it needs.
 app.use("/api", (req, res) => {

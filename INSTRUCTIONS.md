@@ -73,7 +73,7 @@ cd /opt/netplan-gui
 unzip /path/to/netplan-gui-1.4.0.zip
 chown -R root:root /opt/netplan-gui
 chmod -R go-w /opt/netplan-gui
-npm install --omit=dev --ignore-scripts express@5.3.0 compression@1.8.2
+npm install --omit=dev --ignore-scripts express@5.3.0 compression@1.8.2 express-rate-limit@8.7.6
 cd assets/rest
 uv sync --locked --no-dev
 ```
@@ -101,6 +101,7 @@ To view the current `admin` password, run this command as root on the device hos
 cat /etc/netplan-gui/password
 ```
 
+- The HTTPS server allows 120 requests per client IP per minute across pages, assets and API calls. If you receive HTTP 429, wait for the number of seconds in the `Retry-After` header before retrying.
 - **Submit** validates the candidate with Netplan and saves it to disk. A reboot can activate saved settings.
 - **Apply saved settings** runs `netplan apply` for the whole host after confirmation. This can drop your connection. There is no automatic rollback. For remote changes, keep console access available and consider using `netplan try` from the console instead.
 - Leave the password blank to keep the stored credentials for the same Wi-Fi SSID. For a new SSID, enter its password or explicitly select **Open network**.
