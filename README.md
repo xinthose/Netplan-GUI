@@ -29,7 +29,7 @@ Manage the device from another computer on your LAN at `https://<device-ip>:3000
 
 ## Use Cases
 
-- Linux unattended kiosk that needs easy network configuration via the browser (especially for those without Linux/networking knowledge)
+- Linux unattended kiosk that needs easy (yet secure) network configuration via the browser (especially for those without Linux/networking knowledge).
 
 ## Testing Matrix
 
