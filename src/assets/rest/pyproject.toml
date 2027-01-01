@@ -1,20 +1,15 @@
 [project]
-name = "rest"
-version = "0.1.0"
-description = "Add your description here"
+name = "netplan-gui-rest"
+version = "1.4.0"
+description = "Local Netplan GUI API"
 readme = "README.md"
-authors = [
-    { name = "xinthose", email = "adamdunsmoor@pm.me" }
-]
+authors = [{ name = "xinthose", email = "adamdunsmoor@pm.me" }]
 requires-python = ">=3.14"
 dependencies = [
-    "fastapi[standard]>=0.170.9",
-    "simplejson>=4.3.0",
+    "fastapi>=0.170.9",
+    "pyyaml>=6",
+    "uvicorn>=0.30",
 ]
 
-[project.scripts]
-rest = "rest:main"
-
-[build-system]
-requires = ["uv_build>=0.14.0,<0.15.0"]
-build-backend = "uv_build"
+[dependency-groups]
+dev = ["httpx>=0.28"]

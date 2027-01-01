@@ -36,9 +36,8 @@ import { PageNotFoundComponent } from './page-not-found/page-not-found.component
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 const LOGGER_MODULE = LoggerModule.forRoot({
-    serverLoggingUrl: "/assets/log.php",
-    level: NgxLoggerLevel.DEBUG,
-    serverLogLevel: environment.production ? NgxLoggerLevel.INFO : NgxLoggerLevel.OFF, // only log to server for production
+    level: environment.production ? NgxLoggerLevel.ERROR : NgxLoggerLevel.DEBUG,
+    serverLogLevel: NgxLoggerLevel.OFF,
     httpResponseType: "json",
 });
 

@@ -109,7 +109,7 @@ export class CommandsComponent implements OnInit {
 
       // show popup
       this.notificationService.show({
-        content: "You can now view all log files.",
+        content: "Log files restricted to their owner.",
         cssClass: "notification",
         position: { horizontal: "center", vertical: "top" },  // left/center/right, top/bottom
         type: { style: "success", icon: false },  // none, success, error, warning, info

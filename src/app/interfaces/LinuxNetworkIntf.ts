@@ -16,5 +16,4 @@ export interface LinuxNetworkIntf {
   "wifi_gateway": string,
   "wifi_nameservers": Array<string>,
   "wifi_ssid": string,
-  "wifi_ssid_password": string,
 };

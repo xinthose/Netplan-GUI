@@ -2,7 +2,7 @@
 
 ## About
 
-- Graphical User Interface to configure Netplan YAML file on Ubuntu 18+ specifically (other linux OS should work too)
+- Graphical User Interface to configure Netplan YAML file on Ubuntu 26.04
   - Netplan Documentation: <https://netplan.io/>
 - Front end uses Angular and the back end uses Python
   - [pm2](https://pm2.keymetrics.io/) is used to run two apps:
@@ -10,13 +10,17 @@
     - [REST](https://www.geeksforgeeks.org/rest-api-introduction/#) web service using [FastAPI](https://github.com/tiangolo/fastapi)
 - See [`INSTRUCTIONS.md`](https://github.com/xinthose/Netplan-GUI/blob/master/INSTRUCTIONS.md) for installation instructions.
 
+## Upgrading to 1.4.0
+
+The GUI now requires an administrator password and listens on localhost. Use SSH port forwarding for remote access. Submit validates and saves the selected configuration. Apply saved settings activates all saved changes and may interrupt connectivity. Follow the [upgrade instructions](INSTRUCTIONS.md#upgrade-from-13) before replacing a running installation.
+
 ## Features
 
 - Can add multiple IP addresses with different subnets to a single NIC/bridge.
 - Ability to setup a bridge with two NICs attached to it.
 - Can individually setup network on two different NICs.
 - Can setup network to connect to an existing Wi-Fi network.
-- Can run helpful commands: reboot, shutdown, clear logs, change log file persmissions so that they can be viewed remotely over apache, view your device's network with the linux command [`ip a`](https://linux.die.net/man/8/ip).
+- Can run helpful commands: reboot, shutdown, clear logs, restrict access to logs, view your device's network with the linux command [`ip a`](https://linux.die.net/man/8/ip).
 - Mobile friendly and works in all modern browsers (see [`.browserslistrc`](https://github.com/xinthose/Netplan-GUI/blob/master/.browserslistrc))
 
 ![Screenshot](https://github.com/xinthose/Netplan-GUI/raw/master/ref/screenshot_network.png)

@@ -1,661 +1,279 @@
-#!/usr/bin/python
+"""Local administration API. Run a single worker to serialize Netplan updates."""
 
-# This file is subject to the terms and conditions defined in
-# file 'LICENSE.txt', which is part of this source code.
-
-# Run app:
-# DEV: sudo uvicorn rest:app --reload --host 0.0.0.0 --port 8080
-# PROD: sudo gunicorn -w 4 -b 0.0.0.0:8080 -k uvicorn.workers.UvicornWorker rest:app
-
-
-import log
 import os
-import os.path
-import io
+import secrets
+import shutil
+import subprocess
+import tempfile
 import threading
 import time
-import simplejson as json
+from pathlib import Path
+
 import yaml
-import subprocess
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.encoders import jsonable_encoder
-import models  # models.py
+import models
 
-# Configuration
-
-# region
-
-VERSION = "1.4.0"
-NETPLAN = "/etc/netplan/01-network-manager-all.yaml"
-
-logger = log.setup_custom_logger("root")
-
-# endregion
-
-# Initialization
-
-# region
-
-app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-logger.info(f"netplan gui REST started; version = {VERSION}")
-
-# endregion
-
-# Threads
-
-# region
+NETPLAN = Path(os.getenv("NETPLAN_FILE", "/etc/netplan/01-network-manager-all.yaml"))
+PASSWORD = Path(os.getenv("NETPLAN_PASSWORD_FILE", "/etc/netplan-gui/password"))
+LOG_DIR = Path("/var/log/netplan-gui")
+SYSTEM_ROOT = Path("/")
+LOCK = threading.Lock()
+basic = HTTPBasic(realm="Netplan GUI")
 
 
-def delayed_reboot():
+def authorize(request: Request, credentials: HTTPBasicCredentials = Depends(basic)):
     try:
-        time.sleep(3)
-        EXECUTABLE = "reboot"
-        os.system(EXECUTABLE)
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
+        if PASSWORD.stat().st_mode & 0o077:
+            raise HTTPException(503, "Restrict the administrator password file to mode 600.")
+        password = PASSWORD.read_bytes().strip()
+    except OSError:
+        raise HTTPException(503, "Configure the administrator password first.") from None
+    if not password or credentials.username != "admin" or not secrets.compare_digest(
+        credentials.password.encode(), password
+    ):
+        raise HTTPException(401, "Invalid credentials", headers={"WWW-Authenticate": 'Basic realm="Netplan GUI"'})
+    # Cross-origin forms cannot supply this header. No cross-origin preflight is allowed.
+    if request.method == "POST" and request.headers.get("X-Netplan-GUI") != "1":
+        raise HTTPException(403, "Missing request header")
 
 
-def delayed_shutdown():
+app = FastAPI(dependencies=[Depends(authorize)], openapi_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    # Validation errors can contain the submitted Wi-Fi password.
+    return JSONResponse({"detail": "Invalid request fields."}, status_code=422)
+
+
+def read_config():
+    if NETPLAN.suffix != ".yaml" or NETPLAN.is_symlink():
+        raise HTTPException(500, "Select a regular Netplan .yaml file.")
     try:
-        time.sleep(3)
-        EXECUTABLE = "shutdown now"
-        os.system(EXECUTABLE)
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
+        config = yaml.safe_load(NETPLAN.read_bytes())
+    except (OSError, yaml.YAMLError):
+        raise HTTPException(500, "Cannot read Netplan YAML. Check the file and permissions.") from None
+    if not isinstance(config, dict) or not isinstance(config.get("network"), dict):
+        raise HTTPException(422, "Missing Netplan network configuration.")
+    return config
 
 
-def delayed_netplan_change():
+def run_netplan(*args):
     try:
-        time.sleep(1)
-        os.system("sync")  # commit buffer cache to disk
-        # generate config for the renderers
-        os.system("netplan generate")
-        time.sleep(1)
-        # apply config for the renderers
-        # os.system("netplan apply")
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
+        subprocess.run(["netplan", *args], check=True, timeout=45, capture_output=True)
+    except subprocess.CalledProcessError:
+        if args[0] == "generate":
+            raise HTTPException(422, "Netplan rejected the configuration. No changes saved.") from None
+        raise HTTPException(500, "Netplan apply failed. Check connectivity and the saved configuration.") from None
+    except (OSError, subprocess.TimeoutExpired):
+        raise HTTPException(500, "Netplan could not finish. Check the host before retrying.") from None
 
 
-def delayed_vpn_server_change():
-    try:
-        os.system("sync")  # Synchronize cached writes to persistent storage
+def update_config(edit):
+    with LOCK:
+        config = read_config()
+        edit(config["network"])
+        content = yaml.safe_dump(config, allow_unicode=True, sort_keys=False)
+        # Validate the merged configuration without generating live renderer files.
+        with tempfile.TemporaryDirectory() as temp:
+            for directory in ("lib/netplan", "etc/netplan", "run/netplan"):
+                target = Path(temp) / directory
+                target.mkdir(parents=True)
+                for source in (SYSTEM_ROOT / directory).glob("*.yaml"):
+                    if source != NETPLAN:
+                        shutil.copyfile(source, target / source.name)
+                        (target / source.name).chmod(0o600)
+            if (Path(temp) / "run/netplan" / NETPLAN.name).exists():
+                raise HTTPException(409, "A runtime Netplan file overrides this configuration.")
+            candidate = Path(temp) / "etc/netplan" / NETPLAN.name
+            candidate.write_text(content)
+            candidate.chmod(0o600)
+            run_netplan("generate", "--root-dir", temp)
 
-        time.sleep(1)
-
-        os.system("service openvpn@server restart")
-
-        time.sleep(3)
-
-        os.system("brctl addif br0 tap0")
-
-        time.sleep(1)
-
-        os.system("ifconfig tap0 0.0.0.0 promisc up")
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
+        # Same-filesystem rename keeps the previous file intact on write failure.
+        with tempfile.NamedTemporaryFile(dir=NETPLAN.parent, delete=False) as output:
+            pending = Path(output.name)
+            try:
+                output.write(content.encode())
+                output.flush()
+                os.fsync(output.fileno())
+                os.replace(pending, NETPLAN)
+            finally:
+                pending.unlink(missing_ok=True)
+    return {"response": "OK"}
 
 
-# endregion
-
-# Netplan GUI
-
-# region
-
-# GET requests
-
-# region
+@app.post("/apply")
+def apply():
+    with LOCK:
+        run_netplan("apply")
+    return {"response": "OK"}
 
 
 @app.get("/get_interfaces")
-async def get_interfaces():
-    try:
-        # test: http://localhost:8080/get_interfaces
-        debug = False
-        ret_obj = {}
-
-        # get network data
-        with open(NETPLAN, "r") as stream:
-            try:
-                netplan_config = yaml.safe_load(stream)
-                if debug:
-                    logger.debug("netplan_config = " + json.dumps(netplan_config))
-                stream.close()
-            except yaml.YAMLError as e:
-                logger.error(f"error = {str(e)}")
-                raise HTTPException(status_code=500, detail=str(e))
-        network = netplan_config.get("network")
-        if debug:
-            logger.debug("network = " + json.dumps(network))
-
-        # Bridge 0
-        br0_addresses = ""
-        br0_gateway = ""
-        br0_nameservers = ""
-
-        bridges = network.get("bridges", "")
-        if bridges:
-            if debug:
-                logger.debug("bridges = " + json.dumps(bridges))
-            br0 = bridges.get("br0", "")
-            if br0:
-                br0_addresses = br0.get("addresses", "")
-                routes = br0.get("routes", "")
-                nameservers = br0.get("nameservers", "")
-                if routes:
-                    br0_gateway = routes[0].get("via", "")
-                if nameservers:
-                    br0_nameservers = nameservers.get("addresses", "")
-
-        # Ethernet Ports
-        eth0_mac = ""
-        eth0_dhcp = False
-        eth0_addresses = ""
-        eth0_gateway = ""
-        eth0_nameservers = ""
-        eth1_mac = ""
-        eth1_dhcp = False
-        eth1_addresses = ""
-        eth1_gateway = ""
-        eth1_nameservers = ""
-
-        ethernets = network.get("ethernets", "")
-        if ethernets:
-            if debug:
-                logger.debug("ethernets = " + json.dumps(ethernets))
-            eth0 = ethernets.get("eth0", "")  # LAN1
-            eth1 = ethernets.get("eth1", "")
-            if eth0:
-                eth0_dhcp = eth0.get("dhcp4", False)
-                eth0_addresses = eth0.get("addresses", "")
-                routes = eth0.get("routes", "")
-                nameservers = eth0.get("nameservers", "")
-                match = eth0.get("match", "")
-                if routes:
-                    eth0_gateway = routes[0].get("via", "")
-                if nameservers:
-                    eth0_nameservers = nameservers.get("addresses", "")
-                if match:
-                    eth0_mac = match.get("macaddress", "")
-            if eth1:
-                eth1_dhcp = eth1.get("dhcp4", False)
-                eth1_addresses = eth1.get("addresses", "")
-                routes = eth1.get("routes", "")
-                nameservers = eth1.get("nameservers", "")
-                match = eth1.get("match", "")
-                if routes:
-                    eth1_gateway = routes[0].get("via", "")
-                if nameservers:
-                    eth1_nameservers = nameservers.get("addresses", "")
-                if match:
-                    eth1_mac = match.get("macaddress", "")
-
-        # Wi-Fi
-        wifi_addresses = ""
-        wifi_gateway = ""
-        wifi_nameservers = ""
-        wifi_ssid = ""
-        wifi_ssid_password = ""
-
-        wifis = network.get("wifis", "")
-        if wifis:
-            if debug:
-                logger.debug("wifis = " + json.dumps(wifis))
-            wifi = wifis.get("wlp1s0", "")
-            if wifi:
-                wifi_addresses = wifi.get("addresses", "")
-                routes = wifi.get("routes", "")
-                nameservers = wifi.get("nameservers", "")
-                if routes:
-                    wifi_gateway = routes[0].get("via", "")
-                if nameservers:
-                    wifi_nameservers = nameservers.get("addresses", "")
-                wifi_access_points = wifi.get("access-points", "")
-                for key in wifi_access_points.keys():
-                    wifi_ssid = key
-                wifi_ssid_password = wifi_access_points[wifi_ssid].get("password", "")
-
-        # add to response
-        ret_obj["br0_addresses"] = br0_addresses
-        ret_obj["br0_gateway"] = br0_gateway
-        ret_obj["br0_nameservers"] = br0_nameservers
-
-        ret_obj["eth0_mac"] = eth0_mac
-        ret_obj["eth0_dhcp"] = eth0_dhcp
-        ret_obj["eth0_addresses"] = eth0_addresses
-        ret_obj["eth0_gateway"] = eth0_gateway
-        ret_obj["eth0_nameservers"] = eth0_nameservers
-
-        ret_obj["eth1_mac"] = eth1_mac
-        ret_obj["eth1_dhcp"] = eth1_dhcp
-        ret_obj["eth1_addresses"] = eth1_addresses
-        ret_obj["eth1_gateway"] = eth1_gateway
-        ret_obj["eth1_nameservers"] = eth1_nameservers
-
-        ret_obj["wifi_addresses"] = wifi_addresses
-        ret_obj["wifi_gateway"] = wifi_gateway
-        ret_obj["wifi_nameservers"] = wifi_nameservers
-        ret_obj["wifi_ssid"] = wifi_ssid
-        ret_obj["wifi_ssid_password"] = wifi_ssid_password
-
-        # return data
-        # converts json object to string
-        if debug:
-            logger.info(f"ret_obj = {json.dumps(ret_obj)}")
-        return ret_obj
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/clear_all_log_files")
-async def clear_all_log_files():
-    try:
-        EXECUTABLE = "rm -f /var/www/html/logs/*.log"
-        os.system(EXECUTABLE)
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/change_log_file_perm")
-async def change_log_file_perm():
-    try:
-        EXECUTABLE = "chmod -R 777 /var/www/html/logs"
-        os.system(EXECUTABLE)
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/reboot_station")
-async def reboot_station():
-    try:
-        thr = threading.Thread(target=delayed_reboot)
-        thr.start()
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/shutdown_station")
-async def shutdown_station():
-    try:
-        thr = threading.Thread(target=delayed_shutdown)
-        thr.start()
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/get_ip_a")
-async def get_ip_a():
-    try:
-        # test: http://localhost:8080/get_ip_a
-        debug = False
-        ret_obj = {}
-
-        ret_obj["response"] = subprocess.getoutput("ip a")
-        if debug:
-            logger.info(f"ret_obj = {json.dumps(ret_obj)}")
-
-        return ret_obj
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/get_eth0_status")
-async def get_eth0_status():
-    try:
-        # test: http://localhost:8080/get_eth0_status
-        debug = False
-        ret_obj = {}
-
-        ret_obj["response"] = subprocess.getoutput(
-            "grep '' /sys/class/net/eth0/operstate"
+def get_interfaces():
+    network = read_config()["network"]
+    wifi = network.get("wifis", {}).get("wlp1s0", {})
+    result = {"wifi_ssid": next(iter(wifi.get("access-points", {})), "")}
+    for name, section in (("eth0", "ethernets"), ("eth1", "ethernets"), ("br0", "bridges"), ("wifi", "wifis")):
+        nic = wifi if name == "wifi" else network.get(section, {}).get(name, {})
+        result[name + "_addresses"] = nic.get("addresses", [])
+        result[name + "_nameservers"] = nic.get("nameservers", {}).get("addresses", [])
+        result[name + "_gateway"] = next(
+            (r.get("via", "") for r in nic.get("routes", []) if r.get("to") in ("default", "0.0.0.0/0")), ""
         )
-        if debug:
-            logger.info(f"ret_obj = {json.dumps(ret_obj)}")
-
-        return ret_obj
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        if section == "ethernets":
+            result[name + "_mac"] = nic.get("match", {}).get("macaddress", "")
+            result[name + "_dhcp"] = nic.get("dhcp4", False)
+    return result
 
 
-@app.get("/get_eth1_status")
-async def get_eth1_status():
-    try:
-        # test: http://localhost:8080/get_eth1_status
-        debug = False
-        ret_obj = {}
-
-        ret_obj["response"] = subprocess.getoutput(
-            "grep '' /sys/class/net/eth1/operstate"
-        )
-        if debug:
-            logger.info(f"ret_obj = {json.dumps(ret_obj)}")
-
-        return ret_obj
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+def addressing(data):
+    if not data.addresses:
+        raise HTTPException(422, "A static address is required.")
+    settings = {"addresses": data.addresses}
+    if data.gateway:
+        settings["routes"] = [{"to": "default", "via": data.gateway}]
+    if data.nameservers:
+        settings["nameservers"] = {"addresses": data.nameservers}
+    return settings
 
 
-# endregion
+def ethernet(name, mac, dhcp=False):
+    return {"match": {"macaddress": mac}, "set-name": name, "dhcp4": dhcp, "dhcp6": False}
 
-# POST requests
 
-# region
+def remove_device(network, section, name):
+    devices = network.get(section, {})
+    if name in devices:
+        del devices[name]
+        if not devices:
+            del network[section]
 
 
 @app.post("/submitBridge")
-async def submitBridge(data: models.SubmitBridge):
-    try:
-        debug = False
-        data = jsonable_encoder(data)
-
-        if debug:
-            logger.debug(f"submitBridge >> data = {json.dumps(data)}")
-
-        # create netplan objects (https://netplan.io/)
-        netplan_bridge = {
-            "br0": {
-                "interfaces": ["eth0", "eth1"],
-                "routes": [{"to": "default", "via": data["gateway"]}],
-                "addresses": data["addresses"],
-                "nameservers": {"addresses": data["nameservers"]},
-            }
+def submit_bridge(data: models.SubmitBridge):
+    def edit(network):
+        network.setdefault("bridges", {})["br0"] = {
+            "interfaces": ["eth0", "eth1"], **addressing(data)
         }
-        netplan_ethernet = {
-            "eth0": {
-                "dhcp4": False,
-                "match": {"macaddress": data["mac1"]},
-                "set-name": "eth0",
-            },
-            "eth1": {
-                "dhcp4": False,
-                "match": {"macaddress": data["mac2"]},
-                "set-name": "eth1",
-            },
-        }
-        if debug:
-            logger.debug("netplan_bridge = " + json.dumps(netplan_bridge))
+        ports = network.setdefault("ethernets", {})
+        ports["eth0"] = ethernet("eth0", data.mac1)
+        ports["eth1"] = ethernet("eth1", data.mac2)
 
-        # get netplan file
-        with open(NETPLAN, "r") as stream:
-            try:
-                netplan_config = yaml.safe_load(stream)
-                if debug:
-                    logger.debug("netplan_config = " + json.dumps(netplan_config))
-                stream.close()
-            except yaml.YAMLError as e:
-                logger.error(f"error = {str(e)}")
-                raise HTTPException(status_code=500, detail=str(e))
+    return update_config(edit)
 
-        # update netplan file
-        netplan_config["network"]["bridges"] = netplan_bridge
-        netplan_config["network"]["ethernets"] = netplan_ethernet
 
-        # remove unused values
-        if not data["gateway"]:
-            del netplan_config["network"]["bridges"]["br0"]["routes"]
-            del netplan_config["network"]["bridges"]["br0"]["nameservers"]
+def submit_ethernet(name, data):
+    def edit(network):
+        if data.deleteEth:
+            remove_device(network, "ethernets", name)
+            return
+        remove_device(network, "bridges", "br0")
+        port = ethernet(name, data.mac, data.dhcp)
+        if not data.dhcp:
+            port.update(addressing(data))
+        network.setdefault("ethernets", {})[name] = port
 
-        # write netplan changes
-        with io.open(NETPLAN, "w", encoding="utf8") as outfile:
-            yaml.dump(
-                netplan_config, outfile, default_flow_style=False, allow_unicode=True
-            )
-
-        # apply changes
-        thr = threading.Thread(target=delayed_netplan_change)
-        thr.start()
-
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+    return update_config(edit)
 
 
 @app.post("/submitEth1")
-async def submitEth1(data: models.SubmitEth):
-    try:
-        debug = True
-        data = jsonable_encoder(data)
-
-        if debug:
-            logger.debug(f"data = {json.dumps(data)}")
-
-        # create netplan objects (https://netplan.io/)
-        if data["dhcp"]:
-            netplan_eth1 = {
-                "dhcp4": True,
-                "dhcp6": False,
-                "match": {"macaddress": data["mac"]},
-                "set-name": "eth0",
-            }
-        else:
-            netplan_eth1 = {
-                "dhcp4": False,
-                "dhcp6": False,
-                "match": {"macaddress": data["mac"]},
-                "set-name": "eth0",
-                "routes": [{"to": "default", "via": data["gateway"]}],
-                "addresses": data["addresses"],
-                "nameservers": {"addresses": data["nameservers"]},
-            }
-        if debug:
-            logger.debug("netplan_eth1 = " + json.dumps(netplan_eth1))
-
-        # get netplan file
-        with open(NETPLAN, "r") as stream:
-            try:
-                netplan_config = yaml.safe_load(stream)  # dictionary, not list
-                if debug:
-                    logger.debug("netplan_config = " + json.dumps(netplan_config))
-                stream.close()
-            except yaml.YAMLError as e:
-                logger.error(f"error = {str(e)}")
-                raise HTTPException(status_code=500, detail=str(e))
-
-        # update netplan file
-        if "ethernets" in netplan_config["network"]:
-            netplan_config["network"]["ethernets"]["eth0"] = netplan_eth1
-        else:
-            netplan_config["network"]["ethernets"] = {}
-            netplan_config["network"]["ethernets"]["eth0"] = netplan_eth1
-
-        # remove unused values
-        if data["deleteEth"]:
-            if "ethernets" in netplan_config["network"]:
-                if "eth0" in netplan_config["network"]["ethernets"]:
-                    del netplan_config["network"]["ethernets"]["eth0"]
-        else:
-            if "bridges" in netplan_config["network"]:
-                del netplan_config["network"]["bridges"]
-            if not data["gateway"]:
-                if "routes" in netplan_config["network"]["ethernets"]["eth0"]:
-                    del netplan_config["network"]["ethernets"]["eth0"]["routes"]
-
-        # write netplan changes
-        with io.open(NETPLAN, "w", encoding="utf8") as outfile:
-            yaml.dump(
-                netplan_config, outfile, default_flow_style=False, allow_unicode=True
-            )
-
-        # apply changes
-        thr = threading.Thread(target=delayed_netplan_change)
-        thr.start()
-
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+def submit_eth1(data: models.SubmitEth):
+    return submit_ethernet("eth0", data)
 
 
 @app.post("/submitEth2")
-async def submitEth2(data: models.SubmitEth):
-    try:
-        debug = True
-        data = jsonable_encoder(data)
-
-        if debug:
-            logger.debug(f"data = {json.dumps(data)}")
-
-        # create netplan objects (https://netplan.io/)
-        if data["dhcp"]:
-            netplan_eth2 = {
-                "dhcp4": True,
-                "dhcp6": False,
-                "match": {"macaddress": data["mac"]},
-                "set-name": "eth1",
-            }
-        else:
-            netplan_eth2 = {
-                "dhcp4": False,
-                "dhcp6": False,
-                "match": {"macaddress": data["mac"]},
-                "set-name": "eth1",
-                "routes": [{"to": "default", "via": data["gateway"]}],
-                "addresses": data["addresses"],
-                "nameservers": {"addresses": data["nameservers"]},
-            }
-        if debug:
-            logger.debug("netplan_eth2 = " + json.dumps(netplan_eth2))
-
-        # get netplan file
-        with open(NETPLAN, "r") as stream:
-            try:
-                netplan_config = yaml.safe_load(stream)
-                if debug:
-                    logger.debug("netplan_config = " + json.dumps(netplan_config))
-                stream.close()
-            except yaml.YAMLError as e:
-                logger.error(f"error = {str(e)}")
-                raise HTTPException(status_code=500, detail=str(e))
-
-        # update netplan file
-        if "ethernets" in netplan_config["network"]:
-            netplan_config["network"]["ethernets"]["eth1"] = netplan_eth2
-        else:
-            netplan_config["network"]["ethernets"] = {}
-            netplan_config["network"]["ethernets"]["eth1"] = netplan_eth2
-
-        # remove unused values
-        if data["deleteEth"]:
-            if "ethernets" in netplan_config["network"]:
-                if "eth1" in netplan_config["network"]["ethernets"]:
-                    del netplan_config["network"]["ethernets"]["eth1"]
-        else:
-            if "bridges" in netplan_config["network"]:
-                del netplan_config["network"]["bridges"]
-            if not data["gateway"]:
-                if "routes" in netplan_config["network"]["ethernets"]["eth1"]:
-                    del netplan_config["network"]["ethernets"]["eth1"]["routes"]
-
-        # write netplan changes
-        with io.open(NETPLAN, "w", encoding="utf8") as outfile:
-            yaml.dump(
-                netplan_config, outfile, default_flow_style=False, allow_unicode=True
-            )
-
-        # apply changes
-        thr = threading.Thread(target=delayed_netplan_change)
-        thr.start()
-
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+def submit_eth2(data: models.SubmitEth):
+    return submit_ethernet("eth1", data)
 
 
 @app.post("/submitWiFi")
-async def submitWiFi(data: models.SubmitWiFi):
-    try:
-        debug = False
-        data = jsonable_encoder(data)
-
-        if debug:
-            logger.debug(f"data = {json.dumps(data)}")
-
-        # create netplan objects (https://netplan.io/)
-        netplan_wifi = {
-            "dhcp4": False,
-            "dhcp6": False,
-            "addresses": data["addresses"],
-            "routes": [{"to": "default", "via": data["gateway"]}],
-            "nameservers": {"addresses": data["nameservers"]},
-            "access-points": {data["ssid"]: {"password": data["ssidPassword"]}},
+def submit_wifi(data: models.SubmitWiFi):
+    def edit(network):
+        if data.deleteWiFi:
+            remove_device(network, "wifis", "wlp1s0")
+            return
+        if not data.ssid:
+            raise HTTPException(422, "An SSID is required.")
+        devices = network.setdefault("wifis", {})
+        previous = devices.get("wlp1s0", {}).get("access-points", {})
+        access = previous.get(data.ssid) or {}
+        if data.openNetwork:
+            access = {}
+        elif data.ssidPassword:
+            access = {"password": data.ssidPassword}
+        elif data.ssid not in previous:
+            raise HTTPException(422, "Enter a password or select Open network.")
+        devices["wlp1s0"] = {
+            "dhcp4": False, "dhcp6": False, **addressing(data),
+            "access-points": {data.ssid: access},
         }
-        netplan_ap_no_password = {data["ssid"]: {}}
 
-        if debug:
-            logger.debug("netplan_wifi = " + json.dumps(netplan_wifi))
-
-        # get netplan file
-        with open(NETPLAN, "r") as stream:
-            try:
-                netplan_config = yaml.safe_load(stream)
-                if debug:
-                    logger.debug("netplan_config = " + json.dumps(netplan_config))
-                stream.close()
-            except yaml.YAMLError as e:
-                logger.error(f"error = {str(e)}")
-                raise HTTPException(status_code=500, detail=str(e))
-
-        # update netplan file
-        netplan_config["network"]["wifis"]["wlp1s0"] = netplan_wifi
-        if not data["ssidPassword"]:
-            netplan_config[
-                ["network"]["wifis"]["wlp1s0"]["access-points"]
-            ] = netplan_ap_no_password
-
-        # remove unused values
-        if data["deleteWiFi"]:
-            if "wifis" in netplan_config["network"]:
-                del netplan_config["network"]["wifis"]
-        else:
-            if not data["gateway"]:
-                del netplan_config["network"]["wifis"]["wlp1s0"]["routes"]
-
-        # write netplan changes
-        with io.open(NETPLAN, "w", encoding="utf8") as outfile:
-            yaml.dump(
-                netplan_config, outfile, default_flow_style=False, allow_unicode=True
-            )
-
-        # apply changes
-        thr = threading.Thread(target=delayed_netplan_change)
-        thr.start()
-
-        return {"response": "OK"}
-    except Exception as e:
-        logger.error(f"error = {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+    return update_config(edit)
 
 
-# endregion
+def logs():
+    return [p for p in LOG_DIR.glob("netplan-gui*.log") if not p.is_symlink() and p.is_file()]
 
-# endregion
 
-# Notes
-# logger.info("")		// Detailed information, typically of interest only when diagnosing problems.
-# logger.debug("")		// Confirmation that things are working as expected.
-# logger.warning("")	// An indication that something unexpected happened, or indicative of some problem in the near future
-# logger.error("")		// Due to a more serious problem, the software has not been able to perform some function.
-# logger.critical("")	// A serious error, indicating that the program itself may be unable to continue running.
+@app.get("/logs", response_class=PlainTextResponse)
+def view_logs():
+    parts = []
+    for path in logs():
+        with path.open("rb") as stream:
+            stream.seek(max(0, path.stat().st_size - 65536))
+            parts.append(path.name + "\n" + stream.read(65536).decode(errors="replace"))
+    return "\n".join(parts) or "No logs yet."
+
+
+@app.post("/clear_all_log_files")
+def clear_logs():
+    for path in logs():
+        path.write_bytes(b"")
+    return {"response": "OK"}
+
+
+@app.post("/change_log_file_perm")
+def secure_logs():
+    for path in logs():
+        path.chmod(0o600)
+    return {"response": "OK"}
+
+
+def power(command):
+    time.sleep(3)
+    subprocess.run(["systemctl", command], check=True)
+
+
+@app.post("/reboot_station")
+def reboot_station():
+    threading.Thread(target=power, args=("reboot",)).start()
+    return {"response": "OK"}
+
+
+@app.post("/shutdown_station")
+def shutdown_station():
+    threading.Thread(target=power, args=("poweroff",)).start()
+    return {"response": "OK"}
+
+
+@app.get("/get_ip_a")
+def get_ip_a():
+    return {"response": subprocess.check_output(["ip", "a"], text=True)}
+
+
+@app.get("/get_eth0_status")
+def get_eth0_status():
+    return {"response": Path("/sys/class/net/eth0/operstate").read_text()}
+
+
+@app.get("/get_eth1_status")
+def get_eth1_status():
+    return {"response": Path("/sys/class/net/eth1/operstate").read_text()}

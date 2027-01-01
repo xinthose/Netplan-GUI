@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 import yaml
-import simplejson as json
+import json
 
 NETPLAN = "/etc/netplan/01-network-manager-all.yaml"
 
@@ -9,7 +9,7 @@ NETPLAN = "/etc/netplan/01-network-manager-all.yaml"
 with open(NETPLAN, "r") as stream:
     try:
         netplan_config = yaml.safe_load(stream)
-        print("netplan_config = " + json.dumps(netplan_config))
+        print("network sections = " + json.dumps(list(netplan_config["network"])))
         stream.close()
     except yaml.YAMLError as e:
         print(f"error = {str(e)}")

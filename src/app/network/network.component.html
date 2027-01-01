@@ -9,6 +9,10 @@
           }
           Refresh
         </button>
+        <button kendoButton class="ms-2" type="button" (click)="applySavedSettings()"
+          [disabled]="applying || loading || loadingBridge || loadingEth0 || loadingEth1 || loadingWiFi">
+          {{ applying ? 'Applying…' : 'Apply saved settings' }}
+        </button>
       </div>
     </div>
     <!-- Bridge -->
@@ -121,7 +125,7 @@
                 <!-- Submit -->
                 <br />
                 <button kendoButton
-                  [disabled]="!bridgeGridEnabled || !BridgeForm.valid || !bridgeGridData.length || bridgeGridEditing || loadingBridge"
+                  [disabled]="applying || !bridgeGridEnabled || !BridgeForm.valid || !bridgeGridData.length || bridgeGridEditing || loadingBridge"
                   themeColor="primary" type="submit">
                   @if (loadingBridge) {
                     <span class="spinner-border spinner-border-sm me-2" role="status"></span>
@@ -249,7 +253,7 @@
                   <!-- Submit -->
                   <br />
                   <button kendoButton
-                    [disabled]="!Eth0Form.valid || (eth0GridEnabled && !eth0DHCP && !eth0GridData.length) || eth0GridEditing || loadingEth0"
+                    [disabled]="applying || !Eth0Form.valid || (eth0GridEnabled && !eth0DHCP && !eth0GridData.length) || eth0GridEditing || loadingEth0"
                     themeColor="primary" type="submit">
                     @if (loadingEth0) {
                       <span class="spinner-border spinner-border-sm me-2" role="status" role="status"></span>
@@ -375,7 +379,7 @@
                   <!-- Submit -->
                   <br />
                   <button kendoButton
-                    [disabled]="!Eth1Form.valid || (eth1GridEnabled && !eth1DHCP && !eth1GridData.length) || eth1GridEditing || loadingEth1"
+                    [disabled]="applying || !Eth1Form.valid || (eth1GridEnabled && !eth1DHCP && !eth1GridData.length) || eth1GridEditing || loadingEth1"
                     themeColor="primary" type="submit">
                     @if (loadingEth1) {
                       <span class="spinner-border spinner-border-sm me-2" role="status"></span>
@@ -449,15 +453,17 @@
                     <kendo-formerror>Error: SSID is required.</kendo-formerror>
                   </kendo-formfield>
                 }
+                @if (wifiGridEnabled) {
+                  <label><input type="checkbox" formControlName="openNetwork" /> Open network (remove password)</label>
+                }
                 <!-- SSID Password -->
                 @if (wifiGridEnabled) {
                   <kendo-formfield>
                     <kendo-label labelCssClass="kendoFormLabel" [for]="ssidPassword" text="SSID Password"
                     [optional]="true"></kendo-label>
-                    <kendo-maskedtextbox formControlName="ssidPassword" #ssidPassword>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>Passphrase for WPA2 authentication. If not given, the network is assumed to be open.
-                    Other authentication modes are not currently supported.</kendo-formhint>
+                    <input type="password" class="form-control" autocomplete="new-password"
+                      formControlName="ssidPassword" [readOnly]="WiFiForm.controls['openNetwork'].value" #ssidPassword />
+                    <kendo-formhint>Leave blank to keep the saved password for this SSID.</kendo-formhint>
                   </kendo-formfield>
                 }
                 <!-- Addresses -->
@@ -506,7 +512,7 @@
                 <!-- Submit -->
                 <br />
                 <button kendoButton
-                  [disabled]="!WiFiForm.valid || (wifiGridEnabled && !wifiGridData.length) || wifiGridEditing || loadingWiFi"
+                  [disabled]="applying || !WiFiForm.valid || (wifiGridEnabled && !wifiGridData.length) || wifiGridEditing || loadingWiFi"
                   themeColor="primary" type="submit">
                   @if (loadingWiFi) {
                     <span class="spinner-border spinner-border-sm me-2" role="status"></span>

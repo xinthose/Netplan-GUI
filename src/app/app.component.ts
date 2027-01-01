@@ -73,16 +73,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   }
 
   logsClick() {
-    // get logs URL
-    let logsURL: string = "";
-    if (environment.production) {
-      logsURL = `http://${window.location.hostname}/logs`;
-    } else {
-      logsURL = `http://localhost/logs`;
-    }
-
-    // navigate
-    window.open(logsURL, "_blank");
+    window.open("/api/logs", "_blank", "noopener");
   }
 
   private resetSelection(): void {

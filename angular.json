@@ -33,7 +33,17 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets",
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "assets",
+                "ignore": ["rest/**", "**/*.php"]
+              },
+              {
+                "glob": "{.python-version,README.md,models.py,pm2.json,pyproject.toml,rest.py,uv.lock}",
+                "input": "src/assets/rest",
+                "output": "assets/rest"
+              },
               "src/server.js",
               "src/pm2.json"
             ],
@@ -86,6 +96,7 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
+            "proxyConfig": "proxy.conf.json",
             "buildTarget": "netplan-gui:build"
           },
           "configurations": {

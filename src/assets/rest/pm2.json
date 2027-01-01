@@ -2,11 +2,14 @@
   "apps": [
     {
       "name": "netplan-gui-rest",
-      "script": "gunicorn -w 4 -b 0.0.0.0:8080 -k uvicorn.workers.UvicornWorker rest:app",
+      "script": "./.venv/bin/python",
       "max_memory_restart": "256M",
-      "error_file": "/var/www/html/logs/netplan-gui-rest-error.log",
+      "error_file": "/var/log/netplan-gui/netplan-gui-rest-error.log",
       "kill_timeout": 5000,
-      "restart_delay": 5000
+      "restart_delay": 5000,
+      "out_file": "/var/log/netplan-gui/netplan-gui-rest-out.log",
+      "interpreter": "none",
+      "args": "-m uvicorn rest:app --host 127.0.0.1 --port 8080 --no-access-log"
     }
   ]
 }

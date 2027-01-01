@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpResponse, HttpErrorResponse } from "@angular/common/http";
 import { Observable, throwError } from "rxjs";
-import { retry, catchError } from "rxjs/operators";
+import { catchError } from "rxjs/operators";
 
 // services
 import { NotificationService } from "@progress/kendo-angular-notification";
@@ -20,14 +20,13 @@ export class HttpErrorInterceptor implements HttpInterceptor {
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     return next.handle(request)
       .pipe(
-        retry(1),
         catchError((error: HttpErrorResponse) => {
           // get error message
           let errorMessage = "";
           if (error.error instanceof ErrorEvent) {  // client-side error
             errorMessage = "Error: " + error.error.message;
           } else {  // server-side error
-            errorMessage = "Error Code: " + error.status.toString() + "; Message: " + error.message;
+            errorMessage = "Error Code: " + error.status.toString() + "; Message: " + (typeof error.error?.detail === "string" ? error.error.detail : error.message);
           }
 
           // log error
