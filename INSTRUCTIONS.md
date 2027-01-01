@@ -18,6 +18,18 @@ The commands below use a root shell for system configuration and the privileged 
 sudo -i
 apt update
 apt install netplan.io iproute2 python3.14 unzip openssl
+```
+
+Check `command -v uv` in this root shell. A development install under your regular user's home directory is private to that account. If root lacks its own installation, Ubuntu systems with Snap can install [astral-uv](https://snapcraft.io/astral-uv) system-wide. Skip this command if a system or root-owned copy is already available.
+
+```sh
+snap install astral-uv --classic
+```
+
+Verify that root can run `uv` before continuing. If Snap installed it but the shell cannot find it, run `export PATH="$PATH:/snap/bin"` in this shell.
+
+```sh
+uv --version
 npm install -g pm2
 install -d -m 700 /etc/netplan-gui /var/log/netplan-gui
 chown root:root /etc/netplan
@@ -58,7 +70,7 @@ Extract the contents of the release ZIP directly into a fresh `/opt/netplan-gui`
 ```sh
 install -d -m 755 /opt/netplan-gui
 cd /opt/netplan-gui
-unzip /path/to/netplan-gui.zip
+unzip /path/to/netplan-gui-1.4.0.zip
 chown -R root:root /opt/netplan-gui
 chmod -R go-w /opt/netplan-gui
 npm install --omit=dev --ignore-scripts express@5.3.0 compression@1.8.2
@@ -82,6 +94,12 @@ Follow any startup instructions printed by PM2. Both processes should be online.
 ## Connect and save
 
 From a computer on the management LAN, open `https://<device-ip>:3000` (for example, `https://192.168.4.40:3000`) or use the DNS name on the certificate. Verify the certificate before signing in as `admin` with the generated password. The GUI forwards `/api/` to FastAPI on the device at `127.0.0.1:8080`. Close the browser session when finished.
+
+To view the current `admin` password, run this command as root on the device hosting Netplan GUI. It displays the password in plain text.
+
+```sh
+cat /etc/netplan-gui/password
+```
 
 - **Submit** validates the candidate with Netplan and saves it to disk. A reboot can activate saved settings.
 - **Apply saved settings** runs `netplan apply` for the whole host after confirmation. This can drop your connection. There is no automatic rollback. For remote changes, keep console access available and consider using `netplan try` from the console instead.
