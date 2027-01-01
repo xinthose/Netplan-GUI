@@ -1,6 +1,6 @@
 # Netplan GUI Changelog
 
-## 1.4.0 (12/24/2026)
+## 1.4.0 (1/1/2027)
 
 - Upgrade to Angular 22 and replace Protractor with Playwright.
 - Fix DHCP and disabled-interface Submit buttons, Wi-Fi grid visibility and grid initialization.
