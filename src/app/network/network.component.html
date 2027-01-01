@@ -1,18 +1,29 @@
 <main>
   <div class="container mb-3 mt-3">
-    <!-- Refresh -->
+    <!-- Network actions -->
     <div class="row justify-content-center mb-3">
-      <div class="col text-center">
-        <button kendoButton (click)="refreshNetwork()" [disabled]="loading" style="width: 120px;" type="button">
-          @if (loading) {
-            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-          }
-          Refresh
-        </button>
-        <button kendoButton class="ms-2" type="button" (click)="applySavedSettings()"
-          [disabled]="applying || loading || loadingBridge || loadingEth0 || loadingEth1 || loadingWiFi">
-          {{ applying ? 'Applying…' : 'Apply saved settings' }}
-        </button>
+      <div class="col-xxl-4 col-xl-6 col-lg-7 col-12">
+        <div class="card border shadow">
+          <div class="card-body">
+            <h4 class="card-title">
+              Server
+            </h4>
+            <div class="card-text d-flex flex-wrap justify-content-center gap-2">
+              <button kendoButton (click)="refreshNetwork()" [disabled]="loading" style="width: 120px;" type="button"
+                title="Reloads saved network settings from Netplan and discards unsaved edits on all interfaces.">
+                @if (loading) {
+                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                }
+                Refresh
+              </button>
+              <button kendoButton type="button" (click)="applySavedSettings()"
+                title="Runs netplan apply to activate all saved network settings without rebooting. Unsaved edits are excluded. Your connection may drop."
+                [disabled]="applying || loading || loadingBridge || loadingEth0 || loadingEth1 || loadingWiFi">
+                {{ applying ? 'Applying…' : 'Apply saved settings' }}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <!-- Bridge -->
@@ -34,93 +45,93 @@
                 </kendo-formfield>
                 <!-- MAC Address LAN 1 -->
                 @if (bridgeGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="mac1" text="MAC Address LAN 1"></kendo-label>
-                    <kendo-maskedtextbox formControlName="mac1" [mask]="macAddressMask" [includeLiterals]="true" #mac1>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The MAC Address of the first ethernet port on the computer.</kendo-formhint>
-                    <kendo-formerror>Error: MAC Address LAN 1 is required.</kendo-formerror>
-                  </kendo-formfield>
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="mac1" text="MAC Address LAN 1"></kendo-label>
+                  <kendo-maskedtextbox formControlName="mac1" [mask]="macAddressMask" [includeLiterals]="true" #mac1>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The MAC Address of the first ethernet port on the computer.</kendo-formhint>
+                  <kendo-formerror>Error: MAC Address LAN 1 is required.</kendo-formerror>
+                </kendo-formfield>
                 }
                 <!-- MAC Address LAN 2 -->
                 @if (bridgeGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="mac2" text="MAC Address LAN 2"></kendo-label>
-                    <kendo-maskedtextbox formControlName="mac2" [mask]="macAddressMask" [includeLiterals]="true" #mac2>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The MAC Address of the second ethernet port on the computer.</kendo-formhint>
-                    <kendo-formerror>Error: MAC Address LAN 2 is required.</kendo-formerror>
-                  </kendo-formfield>
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="mac2" text="MAC Address LAN 2"></kendo-label>
+                  <kendo-maskedtextbox formControlName="mac2" [mask]="macAddressMask" [includeLiterals]="true" #mac2>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The MAC Address of the second ethernet port on the computer.</kendo-formhint>
+                  <kendo-formerror>Error: MAC Address LAN 2 is required.</kendo-formerror>
+                </kendo-formfield>
                 }
                 <!-- Gateway -->
                 @if (bridgeGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
                     [optional]="true"></kendo-label>
-                    <kendo-maskedtextbox formControlName="gateway" #gateway>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
-                  </kendo-formfield>
+                  <kendo-maskedtextbox formControlName="gateway" #gateway>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
+                </kendo-formfield>
                 }
                 <!-- Nameserver -->
                 @if (bridgeGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
                     [optional]="true"></kendo-label>
-                    <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
-                  </kendo-formfield>
+                  <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
+                </kendo-formfield>
                 }
                 <!-- Backup Nameserver -->
                 @if (bridgeGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
                     [optional]="true"></kendo-label>
-                    <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
-                  </kendo-formfield>
+                  <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
+                </kendo-formfield>
                 }
                 <!-- Addresses -->
                 @if (bridgeGridEnabled) {
-                  <div class="mt-2">
-                    <span>Addresses</span>
-                    <br />
-                    <i style="font-size: 10pt;">IP addresses of the bridge (can add multiple).</i>
-                    <kendo-grid [data]="bridgeGridData" [height]="200" [sortable]="{ allowUnsort: true, mode: 'single' }"
-                      [sort]="sort" (add)="bridgeGridAdd($event)" (cancel)="bridgeGridCancel($event)"
-                      (save)="bridgeGridSave($event)" (remove)="bridgeGridRemove($event)" (edit)="bridgeGridEdit($event)">
-                      <!-- Toolbar -->
-                      <ng-template kendoGridToolbarTemplate>
-                        <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
+                <div class="mt-2">
+                  <span>Addresses</span>
+                  <br />
+                  <i style="font-size: 10pt;">IP addresses of the bridge (can add multiple).</i>
+                  <kendo-grid [data]="bridgeGridData" [height]="200" [sortable]="{ allowUnsort: true, mode: 'single' }"
+                    [sort]="sort" (add)="bridgeGridAdd($event)" (cancel)="bridgeGridCancel($event)"
+                    (save)="bridgeGridSave($event)" (remove)="bridgeGridRemove($event)" (edit)="bridgeGridEdit($event)">
+                    <!-- Toolbar -->
+                    <ng-template kendoGridToolbarTemplate>
+                      <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
                         Address</button>
+                    </ng-template>
+                    <!-- Columns -->
+                    <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
+                    <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
+                      <ng-template kendoGridCellTemplate let-dataItem>
+                        {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
                       </ng-template>
-                      <!-- Columns -->
-                      <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
-                      <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
-                        <ng-template kendoGridCellTemplate let-dataItem>
-                          {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
-                        </ng-template>
-                        <ng-template kendoGridEditTemplate let-formGroup="BridgeGridForm">
-                          <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
-                            [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
-                            [formControl]="BridgeGridForm.get('cidr')! | formControl" adaptiveMode="auto">
-                          </kendo-dropdownlist>
-                        </ng-template>
-                      </kendo-grid-column>
-                      <kendo-grid-command-column title="Command" [width]="220">
-                        <ng-template kendoGridCellTemplate let-isNew="isNew">
-                          <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
-                          <button kendoGridRemoveCommand type="button">Remove</button>
-                          <button kendoGridSaveCommand [disabled]="BridgeGridForm.invalid" type="button">{{ isNew ? 'Add'
-                            : 'Update'
+                      <ng-template kendoGridEditTemplate let-formGroup="BridgeGridForm">
+                        <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
+                          [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
+                          [formControl]="BridgeGridForm.get('cidr')! | formControl" adaptiveMode="auto">
+                        </kendo-dropdownlist>
+                      </ng-template>
+                    </kendo-grid-column>
+                    <kendo-grid-command-column title="Command" [width]="220">
+                      <ng-template kendoGridCellTemplate let-isNew="isNew">
+                        <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
+                        <button kendoGridRemoveCommand type="button">Remove</button>
+                        <button kendoGridSaveCommand [disabled]="BridgeGridForm.invalid" type="button">{{ isNew ? 'Add'
+                          : 'Update'
                           }}</button>
-                          <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
-                        </ng-template>
-                      </kendo-grid-command-column>
-                    </kendo-grid>
-                  </div>
+                        <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
+                      </ng-template>
+                    </kendo-grid-command-column>
+                  </kendo-grid>
+                </div>
                 }
                 <!-- Submit -->
                 <br />
@@ -128,12 +139,12 @@
                   [disabled]="applying || !bridgeGridEnabled || !BridgeForm.valid || !bridgeGridData.length || bridgeGridEditing || loadingBridge"
                   themeColor="primary" type="submit">
                   @if (loadingBridge) {
-                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                  <span class="spinner-border spinner-border-sm me-2" role="status"></span>
                   }
                   <span>Submit</span>
                 </button>
                 @if (BridgeForm.dirty) {
-                  <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
+                <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
                 }
               </form>
             </div>
@@ -145,255 +156,253 @@
     <div class="row justify-content-center mb-3">
       <!-- Ethernet 1 -->
       @if (!bridgeGridEnabled) {
-        <div class="col-xxl-6 col-xl-7 col-lg-8 col-md-12 col-sm-12 col-12">
-          <div class="card border shadow">
-            <div class="card-body">
-              <h4 class="card-title">
-                Ethernet 1
-              </h4>
-              <div class="card-text">
-                <form [formGroup]="Eth0Form" (ngSubmit)="onSubmitEth0(Eth0Form)">
-                  <!-- Enabled -->
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="enabled" text="Enabled"></kendo-label>
-                    <kendo-switch formControlName="enabled" [onLabel]="'Yes'" [offLabel]="'No'" #enabled></kendo-switch>
-                    <kendo-formhint>Port LAN1 on the computer.</kendo-formhint>
-                  </kendo-formfield>
-                  <!-- MAC Address -->
-                  @if (eth0GridEnabled) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="mac" text="MAC Address"></kendo-label>
-                      <kendo-maskedtextbox formControlName="mac" [mask]="macAddressMask" [includeLiterals]="true" #mac>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The MAC Address of the first ethernet port on the computer.</kendo-formhint>
-                      <kendo-formerror>Error: MAC Address is required.</kendo-formerror>
-                    </kendo-formfield>
-                  }
-                  <!-- DHCP -->
-                  @if (eth0GridEnabled) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="dhcp" text="DHCP"></kendo-label>
-                      <kendo-switch formControlName="dhcp" [onLabel]="'Yes'" [offLabel]="'No'" #dhcp></kendo-switch>
-                      <kendo-formhint>Let network automatically assign IP Address.</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Gateway -->
-                  @if (eth0GridEnabled && !eth0DHCP) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
-                      [optional]="true"></kendo-label>
-                      <kendo-maskedtextbox formControlName="gateway" #gateway>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Nameserver -->
-                  @if (eth0GridEnabled && !eth0DHCP) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
-                      [optional]="true"></kendo-label>
-                      <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Backup Nameserver -->
-                  @if (eth0GridEnabled && !eth0DHCP) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
-                      [optional]="true"></kendo-label>
-                      <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Addresses -->
-                  @if (eth0GridEnabled && !eth0DHCP) {
-                    <div class="mt-2">
-                      <span>Addresses</span>
-                      <br />
-                      <i style="font-size: 10pt;">IP addresses of the port.</i>
-                      @if (eth0GridEnabled) {
-                        <kendo-grid [data]="eth0GridData" [height]="200"
-                          [sortable]="{ allowUnsort: true, mode: 'single' }" [sort]="sort" (add)="eth0GridAdd($event)"
-                          (cancel)="eth0GridCancel($event)" (save)="eth0GridSave($event)" (remove)="eth0GridRemove($event)"
-                          (edit)="eth0GridEdit($event)">
-                          <!-- Toolbar -->
-                          <ng-template kendoGridToolbarTemplate>
-                            <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
-                            Address</button>
-                          </ng-template>
-                          <!-- Columns -->
-                          <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
-                          <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
-                            <ng-template kendoGridCellTemplate let-dataItem>
-                              {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
-                            </ng-template>
-                            <ng-template kendoGridEditTemplate let-formGroup="Eth0GridForm">
-                              <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
-                                [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
-                                [formControl]="Eth0GridForm.get('cidr')! | formControl" cc>
-                              </kendo-dropdownlist>
-                            </ng-template>
-                          </kendo-grid-column>
-                          <kendo-grid-command-column title="Command" [width]="220">
-                            <ng-template kendoGridCellTemplate let-isNew="isNew">
-                              <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
-                              <button kendoGridRemoveCommand type="button">Remove</button>
-                              <button kendoGridSaveCommand [disabled]="Eth0GridForm.invalid" type="button">{{ isNew ? 'Add' :
-                                'Update'
-                              }}</button>
-                              <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
-                            </ng-template>
-                          </kendo-grid-command-column>
-                        </kendo-grid>
-                      }
-                    </div>
-                  }
-                  <!-- Submit -->
+      <div class="col-xxl-6 col-xl-7 col-lg-8 col-md-12 col-sm-12 col-12">
+        <div class="card border shadow">
+          <div class="card-body">
+            <h4 class="card-title">
+              Ethernet 1
+            </h4>
+            <div class="card-text">
+              <form [formGroup]="Eth0Form" (ngSubmit)="onSubmitEth0(Eth0Form)">
+                <!-- Enabled -->
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="enabled" text="Enabled"></kendo-label>
+                  <kendo-switch formControlName="enabled" [onLabel]="'Yes'" [offLabel]="'No'" #enabled></kendo-switch>
+                  <kendo-formhint>Port LAN1 on the computer.</kendo-formhint>
+                </kendo-formfield>
+                <!-- MAC Address -->
+                @if (eth0GridEnabled) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="mac" text="MAC Address"></kendo-label>
+                  <kendo-maskedtextbox formControlName="mac" [mask]="macAddressMask" [includeLiterals]="true" #mac>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The MAC Address of the first ethernet port on the computer.</kendo-formhint>
+                  <kendo-formerror>Error: MAC Address is required.</kendo-formerror>
+                </kendo-formfield>
+                }
+                <!-- DHCP -->
+                @if (eth0GridEnabled) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="dhcp" text="DHCP"></kendo-label>
+                  <kendo-switch formControlName="dhcp" [onLabel]="'Yes'" [offLabel]="'No'" #dhcp></kendo-switch>
+                  <kendo-formhint>Let network automatically assign IP Address.</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Gateway -->
+                @if (eth0GridEnabled && !eth0DHCP) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
+                    [optional]="true"></kendo-label>
+                  <kendo-maskedtextbox formControlName="gateway" #gateway>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Nameserver -->
+                @if (eth0GridEnabled && !eth0DHCP) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
+                    [optional]="true"></kendo-label>
+                  <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Backup Nameserver -->
+                @if (eth0GridEnabled && !eth0DHCP) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
+                    [optional]="true"></kendo-label>
+                  <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Addresses -->
+                @if (eth0GridEnabled && !eth0DHCP) {
+                <div class="mt-2">
+                  <span>Addresses</span>
                   <br />
-                  <button kendoButton
-                    [disabled]="applying || !Eth0Form.valid || (eth0GridEnabled && !eth0DHCP && !eth0GridData.length) || eth0GridEditing || loadingEth0"
-                    themeColor="primary" type="submit">
-                    @if (loadingEth0) {
-                      <span class="spinner-border spinner-border-sm me-2" role="status" role="status"></span>
-                    }
-                    <span>Submit</span>
-                  </button>
-                  @if (Eth0Form.dirty) {
-                    <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
+                  <i style="font-size: 10pt;">IP addresses of the port.</i>
+                  @if (eth0GridEnabled) {
+                  <kendo-grid [data]="eth0GridData" [height]="200" [sortable]="{ allowUnsort: true, mode: 'single' }"
+                    [sort]="sort" (add)="eth0GridAdd($event)" (cancel)="eth0GridCancel($event)"
+                    (save)="eth0GridSave($event)" (remove)="eth0GridRemove($event)" (edit)="eth0GridEdit($event)">
+                    <!-- Toolbar -->
+                    <ng-template kendoGridToolbarTemplate>
+                      <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
+                        Address</button>
+                    </ng-template>
+                    <!-- Columns -->
+                    <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
+                    <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
+                      <ng-template kendoGridCellTemplate let-dataItem>
+                        {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
+                      </ng-template>
+                      <ng-template kendoGridEditTemplate let-formGroup="Eth0GridForm">
+                        <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
+                          [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
+                          [formControl]="Eth0GridForm.get('cidr')! | formControl" cc>
+                        </kendo-dropdownlist>
+                      </ng-template>
+                    </kendo-grid-column>
+                    <kendo-grid-command-column title="Command" [width]="220">
+                      <ng-template kendoGridCellTemplate let-isNew="isNew">
+                        <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
+                        <button kendoGridRemoveCommand type="button">Remove</button>
+                        <button kendoGridSaveCommand [disabled]="Eth0GridForm.invalid" type="button">{{ isNew ? 'Add' :
+                          'Update'
+                          }}</button>
+                        <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
+                      </ng-template>
+                    </kendo-grid-command-column>
+                  </kendo-grid>
                   }
-                </form>
-              </div>
+                </div>
+                }
+                <!-- Submit -->
+                <br />
+                <button kendoButton
+                  [disabled]="applying || !Eth0Form.valid || (eth0GridEnabled && !eth0DHCP && !eth0GridData.length) || eth0GridEditing || loadingEth0"
+                  themeColor="primary" type="submit">
+                  @if (loadingEth0) {
+                  <span class="spinner-border spinner-border-sm me-2" role="status" role="status"></span>
+                  }
+                  <span>Submit</span>
+                </button>
+                @if (Eth0Form.dirty) {
+                <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
+                }
+              </form>
             </div>
           </div>
         </div>
+      </div>
       }
       <!-- Ethernet 2 -->
       @if (!bridgeGridEnabled) {
-        <div class="col-xxl-6 col-xl-7 col-lg-8 col-md-12 col-sm-12 col-12">
-          <div class="card border shadow">
-            <div class="card-body">
-              <h4 class="card-title">
-                Ethernet 2
-              </h4>
-              <div class="card-text">
-                <form [formGroup]="Eth1Form" (ngSubmit)="onSubmitEth1(Eth1Form)">
-                  <!-- Enabled -->
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="enabled" text="Enabled"></kendo-label>
-                    <kendo-switch formControlName="enabled" [onLabel]="'Yes'" [offLabel]="'No'" #enabled></kendo-switch>
-                    <kendo-formhint>Port LAN2 on the computer.</kendo-formhint>
-                  </kendo-formfield>
-                  <!-- MAC Address -->
-                  @if (eth1GridEnabled) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="mac" text="MAC Address"></kendo-label>
-                      <kendo-maskedtextbox formControlName="mac" [mask]="macAddressMask" [includeLiterals]="true" #mac>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The MAC Address of the second ethernet port on the computer.</kendo-formhint>
-                      <kendo-formerror>Error: MAC Address is required.</kendo-formerror>
-                    </kendo-formfield>
-                  }
-                  <!-- DHCP -->
-                  @if (eth1GridEnabled) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="dhcp" text="DHCP"></kendo-label>
-                      <kendo-switch formControlName="dhcp" [onLabel]="'Yes'" [offLabel]="'No'" #dhcp></kendo-switch>
-                      <kendo-formhint>Let network automatically assign IP Address.</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Gateway -->
-                  @if (eth1GridEnabled && !eth1DHCP) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
-                      [optional]="true"></kendo-label>
-                      <kendo-maskedtextbox formControlName="gateway" #gateway>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Nameserver -->
-                  @if (eth1GridEnabled && !eth1DHCP) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
-                      [optional]="true"></kendo-label>
-                      <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Backup Nameserver -->
-                  @if (eth1GridEnabled && !eth1DHCP) {
-                    <kendo-formfield>
-                      <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
-                      [optional]="true"></kendo-label>
-                      <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
-                      </kendo-maskedtextbox>
-                      <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
-                    </kendo-formfield>
-                  }
-                  <!-- Addresses -->
-                  @if (eth1GridEnabled && !eth1DHCP) {
-                    <div class="mt-2">
-                      <span>Addresses</span>
-                      <br />
-                      <i style="font-size: 10pt;">IP addresses of the port.</i>
-                      @if (eth1GridEnabled) {
-                        <kendo-grid [data]="eth1GridData" [height]="200"
-                          [sortable]="{ allowUnsort: true, mode: 'single' }" [sort]="sort" (add)="eth1GridAdd($event)"
-                          (cancel)="eth1GridCancel($event)" (save)="eth1GridSave($event)" (remove)="eth1GridRemove($event)"
-                          (edit)="eth1GridEdit($event)">
-                          <!-- Toolbar -->
-                          <ng-template kendoGridToolbarTemplate>
-                            <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
-                            Address</button>
-                          </ng-template>
-                          <!-- Columns -->
-                          <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
-                          <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
-                            <ng-template kendoGridCellTemplate let-dataItem>
-                              {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
-                            </ng-template>
-                            <ng-template kendoGridEditTemplate let-formGroup="Eth1GridForm">
-                              <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
-                                [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
-                                [formControl]="Eth1GridForm.get('cidr')! | formControl" cc>
-                              </kendo-dropdownlist>
-                            </ng-template>
-                          </kendo-grid-column>
-                          <kendo-grid-command-column title="Command" [width]="220">
-                            <ng-template kendoGridCellTemplate let-isNew="isNew">
-                              <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
-                              <button kendoGridRemoveCommand type="button">Remove</button>
-                              <button kendoGridSaveCommand [disabled]="Eth1GridForm.invalid" type="button">{{ isNew ? 'Add' :
-                                'Update'
-                              }}</button>
-                              <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
-                            </ng-template>
-                          </kendo-grid-command-column>
-                        </kendo-grid>
-                      }
-                    </div>
-                  }
-                  <!-- Submit -->
+      <div class="col-xxl-6 col-xl-7 col-lg-8 col-md-12 col-sm-12 col-12">
+        <div class="card border shadow">
+          <div class="card-body">
+            <h4 class="card-title">
+              Ethernet 2
+            </h4>
+            <div class="card-text">
+              <form [formGroup]="Eth1Form" (ngSubmit)="onSubmitEth1(Eth1Form)">
+                <!-- Enabled -->
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="enabled" text="Enabled"></kendo-label>
+                  <kendo-switch formControlName="enabled" [onLabel]="'Yes'" [offLabel]="'No'" #enabled></kendo-switch>
+                  <kendo-formhint>Port LAN2 on the computer.</kendo-formhint>
+                </kendo-formfield>
+                <!-- MAC Address -->
+                @if (eth1GridEnabled) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="mac" text="MAC Address"></kendo-label>
+                  <kendo-maskedtextbox formControlName="mac" [mask]="macAddressMask" [includeLiterals]="true" #mac>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The MAC Address of the second ethernet port on the computer.</kendo-formhint>
+                  <kendo-formerror>Error: MAC Address is required.</kendo-formerror>
+                </kendo-formfield>
+                }
+                <!-- DHCP -->
+                @if (eth1GridEnabled) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="dhcp" text="DHCP"></kendo-label>
+                  <kendo-switch formControlName="dhcp" [onLabel]="'Yes'" [offLabel]="'No'" #dhcp></kendo-switch>
+                  <kendo-formhint>Let network automatically assign IP Address.</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Gateway -->
+                @if (eth1GridEnabled && !eth1DHCP) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
+                    [optional]="true"></kendo-label>
+                  <kendo-maskedtextbox formControlName="gateway" #gateway>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Nameserver -->
+                @if (eth1GridEnabled && !eth1DHCP) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
+                    [optional]="true"></kendo-label>
+                  <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Backup Nameserver -->
+                @if (eth1GridEnabled && !eth1DHCP) {
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
+                    [optional]="true"></kendo-label>
+                  <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
+                </kendo-formfield>
+                }
+                <!-- Addresses -->
+                @if (eth1GridEnabled && !eth1DHCP) {
+                <div class="mt-2">
+                  <span>Addresses</span>
                   <br />
-                  <button kendoButton
-                    [disabled]="applying || !Eth1Form.valid || (eth1GridEnabled && !eth1DHCP && !eth1GridData.length) || eth1GridEditing || loadingEth1"
-                    themeColor="primary" type="submit">
-                    @if (loadingEth1) {
-                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                    }
-                    <span>Submit</span>
-                  </button>
-                  @if (Eth1Form.dirty) {
-                    <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
+                  <i style="font-size: 10pt;">IP addresses of the port.</i>
+                  @if (eth1GridEnabled) {
+                  <kendo-grid [data]="eth1GridData" [height]="200" [sortable]="{ allowUnsort: true, mode: 'single' }"
+                    [sort]="sort" (add)="eth1GridAdd($event)" (cancel)="eth1GridCancel($event)"
+                    (save)="eth1GridSave($event)" (remove)="eth1GridRemove($event)" (edit)="eth1GridEdit($event)">
+                    <!-- Toolbar -->
+                    <ng-template kendoGridToolbarTemplate>
+                      <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
+                        Address</button>
+                    </ng-template>
+                    <!-- Columns -->
+                    <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
+                    <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
+                      <ng-template kendoGridCellTemplate let-dataItem>
+                        {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
+                      </ng-template>
+                      <ng-template kendoGridEditTemplate let-formGroup="Eth1GridForm">
+                        <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
+                          [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
+                          [formControl]="Eth1GridForm.get('cidr')! | formControl" cc>
+                        </kendo-dropdownlist>
+                      </ng-template>
+                    </kendo-grid-column>
+                    <kendo-grid-command-column title="Command" [width]="220">
+                      <ng-template kendoGridCellTemplate let-isNew="isNew">
+                        <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
+                        <button kendoGridRemoveCommand type="button">Remove</button>
+                        <button kendoGridSaveCommand [disabled]="Eth1GridForm.invalid" type="button">{{ isNew ? 'Add' :
+                          'Update'
+                          }}</button>
+                        <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
+                      </ng-template>
+                    </kendo-grid-command-column>
+                  </kendo-grid>
                   }
-                </form>
-              </div>
+                </div>
+                }
+                <!-- Submit -->
+                <br />
+                <button kendoButton
+                  [disabled]="applying || !Eth1Form.valid || (eth1GridEnabled && !eth1DHCP && !eth1GridData.length) || eth1GridEditing || loadingEth1"
+                  themeColor="primary" type="submit">
+                  @if (loadingEth1) {
+                  <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                  }
+                  <span>Submit</span>
+                </button>
+                @if (Eth1Form.dirty) {
+                <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
+                }
+              </form>
             </div>
           </div>
         </div>
+      </div>
       }
     </div>
     <!-- Wi-Fi -->
@@ -415,99 +424,98 @@
                 </kendo-formfield>
                 <!-- Gateway -->
                 @if (wifiGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="gateway" text="Gateway"
                     [optional]="true"></kendo-label>
-                    <kendo-maskedtextbox formControlName="gateway" #gateway>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
-                  </kendo-formfield>
+                  <kendo-maskedtextbox formControlName="gateway" #gateway>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's router. Only one Gateway is allowed.</kendo-formhint>
+                </kendo-formfield>
                 }
                 <!-- Nameserver -->
                 @if (wifiGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver1" text="Nameserver"
                     [optional]="true"></kendo-label>
-                    <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
-                  </kendo-formfield>
+                  <kendo-maskedtextbox formControlName="nameserver1" #nameserver1>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's DNS server (default: 8.8.8.8).</kendo-formhint>
+                </kendo-formfield>
                 }
                 <!-- Backup Nameserver -->
                 @if (wifiGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="nameserver2" text="Backup Nameserver"
                     [optional]="true"></kendo-label>
-                    <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
-                  </kendo-formfield>
+                  <kendo-maskedtextbox formControlName="nameserver2" #nameserver2>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>The IP Address of the network's backup DNS server (default: 8.8.4.4).</kendo-formhint>
+                </kendo-formfield>
                 }
                 <!-- SSID -->
                 @if (wifiGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="SSID" text="SSID"></kendo-label>
-                    <kendo-maskedtextbox formControlName="ssid" #SSID>
-                    </kendo-maskedtextbox>
-                    <kendo-formhint>Name of the Wi-Fi network to connect to (Service Set Identifier).</kendo-formhint>
-                    <kendo-formerror>Error: SSID is required.</kendo-formerror>
-                  </kendo-formfield>
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="SSID" text="SSID"></kendo-label>
+                  <kendo-maskedtextbox formControlName="ssid" #SSID>
+                  </kendo-maskedtextbox>
+                  <kendo-formhint>Name of the Wi-Fi network to connect to (Service Set Identifier).</kendo-formhint>
+                  <kendo-formerror>Error: SSID is required.</kendo-formerror>
+                </kendo-formfield>
                 }
                 @if (wifiGridEnabled) {
-                  <label><input type="checkbox" formControlName="openNetwork" /> Open network (remove password)</label>
+                <label><input type="checkbox" formControlName="openNetwork" /> Open network (remove password)</label>
                 }
                 <!-- SSID Password -->
                 @if (wifiGridEnabled) {
-                  <kendo-formfield>
-                    <kendo-label labelCssClass="kendoFormLabel" [for]="ssidPassword" text="SSID Password"
+                <kendo-formfield>
+                  <kendo-label labelCssClass="kendoFormLabel" [for]="ssidPassword" text="SSID Password"
                     [optional]="true"></kendo-label>
-                    <input type="password" class="form-control" autocomplete="new-password"
-                      formControlName="ssidPassword" [readOnly]="WiFiForm.controls['openNetwork'].value" #ssidPassword />
-                    <kendo-formhint>Leave blank to keep the saved password for this SSID.</kendo-formhint>
-                  </kendo-formfield>
+                  <input type="password" class="form-control" autocomplete="new-password" formControlName="ssidPassword"
+                    [readOnly]="WiFiForm.controls['openNetwork'].value" #ssidPassword />
+                  <kendo-formhint>Leave blank to keep the saved password for this SSID.</kendo-formhint>
+                </kendo-formfield>
                 }
                 <!-- Addresses -->
                 @if (wifiGridEnabled) {
-                  <div class="mt-2">
-                    <span>Addresses</span>
-                    <br />
-                    <i style="font-size: 10pt;">IP addresses of the network.</i>
-                    @if (wifiGridEnabled) {
-                      <kendo-grid [data]="wifiGridData" [height]="200"
-                        [sortable]="{ allowUnsort: true, mode: 'single' }" [sort]="sort" (add)="wifiGridAdd($event)"
-                        (cancel)="wifiGridCancel($event)" (save)="wifiGridSave($event)" (remove)="wifiGridRemove($event)"
-                        (edit)="wifiGridEdit($event)">
-                        <!-- Toolbar -->
-                        <ng-template kendoGridToolbarTemplate>
-                          <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
-                          Address</button>
-                        </ng-template>
-                        <!-- Columns -->
-                        <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
-                        <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
-                          <ng-template kendoGridCellTemplate let-dataItem>
-                            {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
-                          </ng-template>
-                          <ng-template kendoGridEditTemplate let-formGroup="WiFiGridForm">
-                            <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
-                              [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
-                              [formControl]="WiFiGridForm.get('cidr')! | formControl" adaptiveMode="auto">
-                            </kendo-dropdownlist>
-                          </ng-template>
-                        </kendo-grid-column>
-                        <kendo-grid-command-column title="Command" [width]="220">
-                          <ng-template kendoGridCellTemplate let-isNew="isNew">
-                            <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
-                            <button kendoGridRemoveCommand type="button">Remove</button>
-                            <button kendoGridSaveCommand [disabled]="WiFiGridForm.invalid" type="button">{{ isNew ? 'Add' :
-                              'Update'
-                            }}</button>
-                            <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
-                          </ng-template>
-                        </kendo-grid-command-column>
-                      </kendo-grid>
-                    }
-                  </div>
+                <div class="mt-2">
+                  <span>Addresses</span>
+                  <br />
+                  <i style="font-size: 10pt;">IP addresses of the network.</i>
+                  @if (wifiGridEnabled) {
+                  <kendo-grid [data]="wifiGridData" [height]="200" [sortable]="{ allowUnsort: true, mode: 'single' }"
+                    [sort]="sort" (add)="wifiGridAdd($event)" (cancel)="wifiGridCancel($event)"
+                    (save)="wifiGridSave($event)" (remove)="wifiGridRemove($event)" (edit)="wifiGridEdit($event)">
+                    <!-- Toolbar -->
+                    <ng-template kendoGridToolbarTemplate>
+                      <button type="button" kendoGridAddCommand [svgIcon]="plusIcon">New IP
+                        Address</button>
+                    </ng-template>
+                    <!-- Columns -->
+                    <kendo-grid-column field="address" title="Address" [width]="150"> </kendo-grid-column>
+                    <kendo-grid-column field="cidr" title="Subnet Mask" [width]="170">
+                      <ng-template kendoGridCellTemplate let-dataItem>
+                        {{ getSubnetMask(dataItem.cidr)?.subnetMask }}
+                      </ng-template>
+                      <ng-template kendoGridEditTemplate let-formGroup="WiFiGridForm">
+                        <kendo-dropdownlist [defaultItem]="{cidr: null, subnetMask: 'Select a subnet...'}"
+                          [data]="subnetMaskCidr" textField="subnetMask" valueField="cidr" [valuePrimitive]="true"
+                          [formControl]="WiFiGridForm.get('cidr')! | formControl" adaptiveMode="auto">
+                        </kendo-dropdownlist>
+                      </ng-template>
+                    </kendo-grid-column>
+                    <kendo-grid-command-column title="Command" [width]="220">
+                      <ng-template kendoGridCellTemplate let-isNew="isNew">
+                        <button kendoGridEditCommand themeColor="primary" type="button">Edit</button>
+                        <button kendoGridRemoveCommand type="button">Remove</button>
+                        <button kendoGridSaveCommand [disabled]="WiFiGridForm.invalid" type="button">{{ isNew ? 'Add' :
+                          'Update'
+                          }}</button>
+                        <button kendoGridCancelCommand type="button">{{ isNew ? 'Discard changes' : 'Cancel' }}</button>
+                      </ng-template>
+                    </kendo-grid-command-column>
+                  </kendo-grid>
+                  }
+                </div>
                 }
                 <!-- Submit -->
                 <br />
@@ -515,12 +523,12 @@
                   [disabled]="applying || !WiFiForm.valid || (wifiGridEnabled && !wifiGridData.length) || wifiGridEditing || loadingWiFi"
                   themeColor="primary" type="submit">
                   @if (loadingWiFi) {
-                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                  <span class="spinner-border spinner-border-sm me-2" role="status"></span>
                   }
                   <span>Submit</span>
                 </button>
                 @if (WiFiForm.dirty) {
-                  <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
+                <fa-icon [icon]="faPencilAlt" style="margin-left: 10px;"></fa-icon>
                 }
               </form>
             </div>
