@@ -42,5 +42,5 @@ Manage the device from another computer on your LAN at `https://<device-ip>:3000
 
 ## 3rd Party Licenses
 
-- This software cannot be used commercially due to the use of [Kendo UI](https://www.telerik.com/kendo-angular-ui) widgets (unless you buy a license)
-- see the file `3rdpartylicenses.txt` for the software release version for more information
+- This software cannot be used commercially due to the use of [Kendo UI](https://www.telerik.com/kendo-angular-ui) widgets (unless you buy a license).
+- see the file `3rdpartylicenses.txt` in [Releases](https://github.com/xinthose/Netplan-GUI/releases) for more information.
