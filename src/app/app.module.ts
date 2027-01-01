@@ -1,9 +1,9 @@
 // Angular
-import { NgModule, Pipe, PipeTransform } from '@angular/core';
+import { NgModule, Pipe, PipeTransform, provideZoneChangeDetection } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 // Forms
 import { FormsModule, ReactiveFormsModule, AbstractControl, FormControl } from '@angular/forms';
@@ -36,9 +36,8 @@ import { PageNotFoundComponent } from './page-not-found/page-not-found.component
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 const LOGGER_MODULE = LoggerModule.forRoot({
-    serverLoggingUrl: "/assets/log.php",
-    level: NgxLoggerLevel.DEBUG,
-    serverLogLevel: environment.production ? NgxLoggerLevel.INFO : NgxLoggerLevel.OFF, // only log to server for production
+    level: environment.production ? NgxLoggerLevel.ERROR : NgxLoggerLevel.DEBUG,
+    serverLogLevel: NgxLoggerLevel.OFF,
     httpResponseType: "json",
 });
 
@@ -88,13 +87,14 @@ export class FormControlPipe implements PipeTransform {
         FormControlPipe
     ],
     providers: [
+        provideZoneChangeDetection(),
         FilterService,
         {
             provide: HTTP_INTERCEPTORS,
             useClass: HttpErrorInterceptor,
             multi: true
         },
-        provideHttpClient(withInterceptorsFromDi())
+        provideHttpClient(withXhr(), withInterceptorsFromDi())
     ]
 })
 export class AppModule { }

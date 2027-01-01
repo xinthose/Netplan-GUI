@@ -14,20 +14,24 @@
                 <!-- Clear All Log Files -->
                 <li class="list-group-item">
                   <button kendoButton [disabled]="loadingClrLogFiles" (click)="clearLogFiles()">
-                    <span class="spinner-border spinner-border-sm me-2" role="status" *ngIf="loadingClrLogFiles"></span>
+                    @if (loadingClrLogFiles) {
+                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
                     <fa-icon [icon]="faTrash" class="me-2"></fa-icon>
                     <span>
                       Clear All Log Files
                     </span>
                   </button>
                 </li>
-                <!-- Change Log File Permissions -->
+                <!-- Restrict Log File Permissions -->
                 <li class="list-group-item">
                   <button kendoButton [disabled]="loadingChngLogFilePerm" (click)="changeLogFilePermissions()">
-                    <span class="spinner-border spinner-border-sm me-2" role="status" *ngIf="loadingChngLogFilePerm"></span>
+                    @if (loadingChngLogFilePerm) {
+                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
                     <fa-icon [icon]="faLockOpen" class="me-2"></fa-icon>
                     <span>
-                      Change Log File Permissions
+                      Restrict Log File Permissions
                     </span>
                   </button>
                 </li>
@@ -48,7 +52,9 @@
                 <!-- Reboot Computer -->
                 <li class="list-group-item">
                   <button kendoButton [disabled]="loadingRebootComputer" (click)="rebootComputerConfirm('open')">
-                    <span class="spinner-border spinner-border-sm me-2" role="status" *ngIf="loadingRebootComputer"></span>
+                    @if (loadingRebootComputer) {
+                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
                     <fa-icon [icon]="faArrowRotateLeft" class="me-2"></fa-icon>
                     <span>
                       Reboot Computer
@@ -58,7 +64,9 @@
                 <!-- Shutdown Computer -->
                 <li class="list-group-item">
                   <button kendoButton [disabled]="loadingShutdownComputer" (click)="shutdownComputerConfirm('open')">
-                    <span class="spinner-border spinner-border-sm me-2" role="status" *ngIf="loadingShutdownComputer"></span>
+                    @if (loadingShutdownComputer) {
+                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
                     <fa-icon [icon]="faPowerOff" class="me-2"></fa-icon>
                     <span>
                       Shutdown Computer
@@ -82,7 +90,9 @@
                 <!-- Get Ethernet 1 Status -->
                 <li class="list-group-item">
                   <button kendoButton [disabled]="loadingGetEth0Status" (click)="getEth0Status()">
-                    <span class="spinner-border spinner-border-sm me-2" role="status" *ngIf="loadingGetEth0Status"></span>
+                    @if (loadingGetEth0Status) {
+                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
                     <fa-icon [icon]="faDownload" class="me-2"></fa-icon>
                     <span>
                       Get Ethernet 1 Status
@@ -92,7 +102,9 @@
                 <!-- Get Ethernet 2 Status -->
                 <li class="list-group-item">
                   <button kendoButton [disabled]="loadingGetEth1Status" (click)="getEth1Status()">
-                    <span class="spinner-border spinner-border-sm me-2" role="status" *ngIf="loadingGetEth1Status"></span>
+                    @if (loadingGetEth1Status) {
+                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
                     <fa-icon [icon]="faDownload" class="me-2"></fa-icon>
                     <span>
                       Get Ethernet 2 Status
@@ -119,7 +131,9 @@
                 <!-- Get "ip a" -->
                 <li class="list-group-item">
                   <button kendoButton [disabled]="loadingGetIpA" (click)="getIpA()">
-                    <span class="spinner-border spinner-border-sm me-2" role="status" *ngIf="loadingGetIpA"></span>
+                    @if (loadingGetIpA) {
+                      <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
                     <fa-icon [icon]="faDownload" class="me-2"></fa-icon>
                     <span>
                       Get "ip a"
@@ -140,25 +154,29 @@
   <!-- Dialogs -->
 
   <!-- Reboot Station Confirm -->
-  <kendo-dialog title="Please confirm" *ngIf="rebootComputerConfirmOpen" (close)="rebootComputerConfirm('close')"
-    [minWidth]="250" [width]="450">
-    <p style="margin: 30px; text-align: center;">Are you sure you want to reboot the computer? Your connection will be
-      lost
+  @if (rebootComputerConfirmOpen) {
+    <kendo-dialog title="Please confirm" (close)="rebootComputerConfirm('close')"
+      [minWidth]="250" [width]="450">
+      <p style="margin: 30px; text-align: center;">Are you sure you want to reboot the computer? Your connection will be
+        lost
       afterwards.</p>
-    <kendo-dialog-actions>
-      <button kendoButton (click)="rebootComputerConfirm('close')">No</button>
-      <button kendoButton (click)="rebootComputerConfirm('yes')" themeColor="primary">Yes</button>
-    </kendo-dialog-actions>
-  </kendo-dialog>
+      <kendo-dialog-actions>
+        <button kendoButton (click)="rebootComputerConfirm('close')">No</button>
+        <button kendoButton (click)="rebootComputerConfirm('yes')" themeColor="primary">Yes</button>
+      </kendo-dialog-actions>
+    </kendo-dialog>
+  }
 
   <!-- Shutdown Station Confirm -->
-  <kendo-dialog title="Please confirm" *ngIf="shutdownComputerConfirmOpen" (close)="shutdownComputerConfirm('close')"
-    [minWidth]="250" [width]="450">
-    <p style="margin: 30px; text-align: center;">Are you sure you want to shutdown the computer? Your connection will be
+  @if (shutdownComputerConfirmOpen) {
+    <kendo-dialog title="Please confirm" (close)="shutdownComputerConfirm('close')"
+      [minWidth]="250" [width]="450">
+      <p style="margin: 30px; text-align: center;">Are you sure you want to shutdown the computer? Your connection will be
       lost.</p>
-    <kendo-dialog-actions>
-      <button kendoButton (click)="shutdownComputerConfirm('close')">No</button>
-      <button kendoButton (click)="shutdownComputerConfirm('yes')" themeColor="primary">Yes</button>
-    </kendo-dialog-actions>
-  </kendo-dialog>
+      <kendo-dialog-actions>
+        <button kendoButton (click)="shutdownComputerConfirm('close')">No</button>
+        <button kendoButton (click)="shutdownComputerConfirm('yes')" themeColor="primary">Yes</button>
+      </kendo-dialog-actions>
+    </kendo-dialog>
+  }
 </main>

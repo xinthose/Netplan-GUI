@@ -33,7 +33,17 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets",
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "assets",
+                "ignore": ["rest/**", "**/*.php"]
+              },
+              {
+                "glob": "{.python-version,README.md,models.py,pm2.json,pyproject.toml,rest.py,uv.lock}",
+                "input": "src/assets/rest",
+                "output": "assets/rest"
+              },
               "src/server.js",
               "src/pm2.json"
             ],
@@ -86,6 +96,9 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
+            "host": "0.0.0.0",
+            "ssl": true,
+            "proxyConfig": "proxy.conf.json",
             "buildTarget": "netplan-gui:build"
           },
           "configurations": {
@@ -103,8 +116,8 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "main": "src/test.ts",
-            "polyfills": "src/polyfills.ts",
+            "builderMode": "application",
+            "polyfills": ["src/polyfills.ts"],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "assets": [
@@ -121,28 +134,9 @@
           }
         },
         "lint": {
-          "builder": "@angular-devkit/build-angular:tslint",
+          "builder": "@angular-eslint/builder:lint",
           "options": {
-            "tsConfig": [
-              "tsconfig.app.json",
-              "tsconfig.spec.json",
-              "e2e/tsconfig.json"
-            ],
-            "exclude": [
-              "**/node_modules/**"
-            ]
-          }
-        },
-        "e2e": {
-          "builder": "@angular-devkit/build-angular:protractor",
-          "options": {
-            "protractorConfig": "e2e/protractor.conf.js",
-            "devServerTarget": "netplan-gui:serve"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "netplan-gui:serve:production"
-            }
+            "lintFilePatterns": ["src/**/*.ts", "src/app/**/*.html", "e2e/**/*.ts"]
           }
         }
       }

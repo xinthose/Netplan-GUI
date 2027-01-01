@@ -1,0 +1,15 @@
+[project]
+name = "netplan-gui-rest"
+version = "1.4.0"
+description = "Local Netplan GUI API"
+readme = "README.md"
+authors = [{ name = "xinthose", email = "adamdunsmoor@pm.me" }]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.170.9",
+    "pyyaml>=6",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.28"]

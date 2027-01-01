@@ -11,14 +11,6 @@ import { LinuxNetworkIntf } from "./interfaces/LinuxNetworkIntf";
 import { environment } from "../environments/environment";
 import { NGXLogger } from 'ngx-logger';
 
-// Setup
-export let SERVER: string = "";
-if (environment.production) {
-  SERVER = window.location.hostname;
-} else {
-  SERVER = "localhost";
-}
-
 /******************************** General ********************************/
 /* #region */
 
@@ -28,7 +20,7 @@ if (environment.production) {
 export class NetplanGUIService {
   private logID: string = "NetplanGUIService.";
   private debug = true;
-  private BASE_URL: string = "";
+  private readonly BASE_URL = "/api/";
   // event emitters
   @Output() networkSelected$: EventEmitter<boolean> = new EventEmitter();
   @Output() commandsSelected$: EventEmitter<boolean> = new EventEmitter();
@@ -44,7 +36,7 @@ export class NetplanGUIService {
       this.debug = true;
     }
 
-    this.BASE_URL = "http://" + SERVER + ":8080/";
+
   }
 
   private post(url: string, body: Object): Promise<any> {
@@ -52,6 +44,7 @@ export class NetplanGUIService {
     const httpOptions = {
       headers: new HttpHeaders({
         "Content-Type": "application/json",
+        "X-Netplan-GUI": "1",
       })
     };
 
@@ -80,7 +73,7 @@ export class NetplanGUIService {
 
   public async runCommand(command: string): Promise<void> {
     try {
-      return await this.get(command);
+      return await this.post(command, {});
     } catch (error: any) {
       this.logger.error(`${this.logID}runCommand >> error = ${error}`);
       throw new Error(error.toString());
@@ -149,7 +142,7 @@ export class NetplanGUIService {
     }
   }
 
-  public async submitWiFi(gateway: string, addresses: Array<string>, nameservers: Array<string>, deleteWiFi: boolean, ssid: string, ssidPassword: string): Promise<void> {
+  public async submitWiFi(gateway: string, addresses: Array<string>, nameservers: Array<string>, deleteWiFi: boolean, ssid: string, ssidPassword: string, openNetwork: boolean): Promise<void> {
     try {
       const data = {
         "gateway": gateway ?? "",
@@ -157,7 +150,8 @@ export class NetplanGUIService {
         "nameservers": nameservers ?? [],
         "deleteWiFi": deleteWiFi,
         "ssid": ssid ?? "",
-        "ssidPassword": ssidPassword ?? "",
+        "ssidPassword": openNetwork ? "" : (ssidPassword ?? ""),
+        openNetwork,
       };
       return await this.post("submitWiFi", data);
     } catch (error: any) {

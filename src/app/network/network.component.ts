@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormGroup, FormBuilder, Validators, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
 
 // services
@@ -28,13 +28,13 @@ import { faPencilAlt } from '@fortawesome/free-solid-svg-icons';
 
 // other
 import { NGXLogger } from "ngx-logger";
-import Chance from 'chance';
 import { environment } from '../../environments/environment';
 
 @Component({
   selector: "app-network",
   templateUrl: "./network.component.html",
   styleUrls: ["./network.component.scss"],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class NetworkComponent implements OnInit {
@@ -42,15 +42,15 @@ export class NetworkComponent implements OnInit {
   private logID: string = "NetworkComponent.";
   // loading
   loading: boolean = false;
+  applying = false;
   loadingBridge: boolean = false;
   loadingEth0: boolean = false;
   loadingEth1: boolean = false;
   loadingWiFi: boolean = false;
   // other
   private ipRegex: RegExp = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-  private macRegex: RegExp = /^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})|([0-9a-fA-F]{4}\\.[0-9a-fA-F]{4}\\.[0-9a-fA-F]{4})$/
+  private macRegex: RegExp = /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/;
   public macAddressMask: string = "AA:AA:AA:AA:AA:AA";
-  public chance = new Chance();
   // forms
   public BridgeForm: FormGroup;
   public BridgeGridForm!: FormGroup;
@@ -277,10 +277,13 @@ export class NetworkComponent implements OnInit {
       nameserver2: ["", Validators.pattern(this.ipRegex)],
       ssid: ["", Validators.required],
       ssidPassword: "",
+      openNetwork: false,
       addresses: [[], Validators.required],
     });
 
     // set grid forms to empty objects
+    this.BridgeGridForm = this.formBuilder.group({});
+    this.WiFiGridForm = this.formBuilder.group({});
     this.Eth0GridForm = this.formBuilder.group({});
     this.Eth1GridForm = this.formBuilder.group({});
 
@@ -297,6 +300,7 @@ export class NetworkComponent implements OnInit {
         this.BridgeForm.controls["nameserver2"].patchValue("");
         this.BridgeForm.controls["addresses"].patchValue([]);
         this.bridgeGridData = [];
+        this.bridgeGridEditing = false;
       }
     });
     this.Eth0Form.get("enabled")!.valueChanges.subscribe((enabled: boolean) => {
@@ -305,57 +309,31 @@ export class NetworkComponent implements OnInit {
         // enable required fields
         this.Eth0Form.controls["mac"].enable();
         this.Eth0Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth0GridData = [];
       } else {
         // reset fields
         this.Eth0Form.controls["mac"].patchValue("");
-        this.Eth0Form.controls["dhcp"].patchValue(false);
-        this.Eth0Form.controls["gateway"].patchValue("");
-        this.Eth0Form.controls["nameserver1"].patchValue("");
-        this.Eth0Form.controls["nameserver2"].patchValue("");
-        this.Eth0Form.controls["addresses"].patchValue([]);
-        this.eth0GridData = [];
-
-        // disable required fields
         this.Eth0Form.controls["mac"].disable();
-        this.Eth0Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth0GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
+        // The DHCP handler also clears and disables static addressing.
+        this.Eth0Form.controls["dhcp"].patchValue(false);
       }
     });
     this.Eth0Form.get("dhcp")!.valueChanges.subscribe((dhcp: boolean) => {
       this.eth0DHCP = dhcp;
 
-      if (dhcp) {
+      if (dhcp || !this.eth0GridEnabled) {
         // reset fields
         this.Eth0Form.controls["gateway"].patchValue("");
         this.Eth0Form.controls["nameserver1"].patchValue("");
         this.Eth0Form.controls["nameserver2"].patchValue("");
         this.Eth0Form.controls["addresses"].patchValue([]);
         this.eth0GridData = [];
+        this.eth0GridEditing = false;
 
         // disable required fields
         this.Eth0Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth0GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
       } else {
         // enable required fields
         this.Eth0Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth0GridData = [];
       }
     });
     this.Eth1Form.get("enabled")!.valueChanges.subscribe((enabled: boolean) => {
@@ -364,56 +342,30 @@ export class NetworkComponent implements OnInit {
         // enable required fields
         this.Eth1Form.controls["mac"].enable();
         this.Eth1Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth1GridData = [];
       } else {
         // reset fields
         this.Eth1Form.controls["mac"].patchValue("");
-        this.Eth1Form.controls["dhcp"].patchValue(false);
-        this.Eth1Form.controls["gateway"].patchValue("");
-        this.Eth1Form.controls["nameserver1"].patchValue("");
-        this.Eth1Form.controls["nameserver2"].patchValue("");
-        this.Eth1Form.controls["addresses"].patchValue([]);
-        this.eth1GridData = [];
-
-        // disable required fields
         this.Eth1Form.controls["mac"].disable();
-        this.Eth1Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth1GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
+        // The DHCP handler also clears and disables static addressing.
+        this.Eth1Form.controls["dhcp"].patchValue(false);
       }
     });
     this.Eth1Form.get("dhcp")!.valueChanges.subscribe((dhcp: boolean) => {
       this.eth1DHCP = dhcp;
-      if (dhcp) {
+      if (dhcp || !this.eth1GridEnabled) {
         // reset fields
         this.Eth1Form.controls["gateway"].patchValue("");
         this.Eth1Form.controls["nameserver1"].patchValue("");
         this.Eth1Form.controls["nameserver2"].patchValue("");
         this.Eth1Form.controls["addresses"].patchValue([]);
         this.eth1GridData = [];
+        this.eth1GridEditing = false;
 
         // disable required fields
         this.Eth1Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth1GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
       } else {
         // enable required fields
         this.Eth1Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth1GridData = [];
       }
     });
     this.WiFiForm.get("enabled")!.valueChanges.subscribe((enabled: boolean) => {
@@ -422,9 +374,6 @@ export class NetworkComponent implements OnInit {
         // enable required fields
         this.WiFiForm.controls["ssid"].enable();
         this.WiFiForm.controls["addresses"].enable();
-
-        // clear fake data
-        this.wifiGridData = [];
       } else {
         // reset fields
         this.WiFiForm.controls["gateway"].patchValue("");
@@ -432,21 +381,31 @@ export class NetworkComponent implements OnInit {
         this.WiFiForm.controls["nameserver2"].patchValue("");
         this.WiFiForm.controls["ssid"].patchValue("");
         this.WiFiForm.controls["ssidPassword"].patchValue("");
+        this.WiFiForm.controls["openNetwork"].patchValue(false);
         this.WiFiForm.controls["addresses"].patchValue([]);
         this.wifiGridData = [];
+        this.wifiGridEditing = false;
 
         // disable required fields
         this.WiFiForm.controls["ssid"].disable();
         this.WiFiForm.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.wifiGridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
       }
     });
+  }
+
+  async applySavedSettings() {
+    if (!window.confirm("Apply all saved Netplan settings now? Unsaved edits are excluded. Your connection may drop.")) {
+      return;
+    }
+    this.applying = true;
+    try {
+      await this.netplanGuiService.runCommand("apply");
+      this.notificationService.show({ content: "Saved settings applied.", type: { style: "success", icon: true } });
+    } catch {
+      // The HTTP interceptor displays the error.
+    } finally {
+      this.applying = false;
+    }
   }
 
   async ngOnInit() {
@@ -516,7 +475,8 @@ export class NetworkComponent implements OnInit {
         "nameserver1": linuxNetwork.wifi_nameservers.length ? linuxNetwork.wifi_nameservers[0] : "",
         "nameserver2": linuxNetwork.wifi_nameservers.length > 1 ? linuxNetwork.wifi_nameservers[1] : "",
         "ssid": linuxNetwork.wifi_ssid,
-        "ssidPassword": linuxNetwork.wifi_ssid_password,
+        "ssidPassword": "",
+        "openNetwork": false,
         "addresses": linuxNetwork.wifi_addresses,
       });
 
@@ -542,7 +502,7 @@ export class NetworkComponent implements OnInit {
 
         if (parts.length == 2) {
           this.bridgeGridData.push({
-            "guid": this.chance.guid(),
+            "guid": crypto.randomUUID(),
             "address": parts[0],
             "cidr": parseInt(parts[1]),
           })
@@ -553,7 +513,7 @@ export class NetworkComponent implements OnInit {
 
         if (parts.length == 2) {
           this.eth0GridData.push({
-            "guid": this.chance.guid(),
+            "guid": crypto.randomUUID(),
             "address": parts[0],
             "cidr": parseInt(parts[1]),
           })
@@ -564,7 +524,7 @@ export class NetworkComponent implements OnInit {
 
         if (parts.length == 2) {
           this.eth1GridData.push({
-            "guid": this.chance.guid(),
+            "guid": crypto.randomUUID(),
             "address": parts[0],
             "cidr": parseInt(parts[1]),
           })
@@ -575,7 +535,7 @@ export class NetworkComponent implements OnInit {
 
         if (parts.length == 2) {
           this.wifiGridData.push({
-            "guid": this.chance.guid(),
+            "guid": crypto.randomUUID(),
             "address": parts[0],
             "cidr": parseInt(parts[1]),
           })
@@ -634,7 +594,7 @@ export class NetworkComponent implements OnInit {
 
       // show popup
       this.notificationService.show({
-        content: "Bridge saved.  Please wait for settings to take affect.",
+        content: "Bridge saved. Choose Apply saved settings to activate changes.",
         cssClass: "notification",
         position: { horizontal: "center", vertical: "top" },  // left/center/right, top/bottom
         type: { style: "success", icon: false },  // none, success, error, warning, info
@@ -661,7 +621,7 @@ export class NetworkComponent implements OnInit {
     this.bridgeGridClose(sender);
 
     this.BridgeGridForm = this.formBuilder.group({
-      guid: [this.chance.guid()],
+      guid: [crypto.randomUUID()],
       address: ["", [Validators.required, Validators.pattern(this.ipRegex)]],
       cidr: ["", [Validators.required, Validators.min(1)]],
     });
@@ -797,7 +757,7 @@ export class NetworkComponent implements OnInit {
 
       // show popup
       this.notificationService.show({
-        content: "Ethernet 1 saved.  Please wait for settings to take affect.",
+        content: "Ethernet 1 saved. Choose Apply saved settings to activate changes.",
         cssClass: "notification",
         position: { horizontal: "center", vertical: "top" },  // left/center/right, top/bottom
         type: { style: "success", icon: false },  // none, success, error, warning, info
@@ -824,7 +784,7 @@ export class NetworkComponent implements OnInit {
     this.eth0GridClose(args.sender);
 
     this.Eth0GridForm = this.formBuilder.group({
-      guid: [this.chance.guid()],
+      guid: [crypto.randomUUID()],
       address: ["", [Validators.required, Validators.pattern(this.ipRegex)]],
       cidr: ["", [Validators.required, Validators.min(1)]],
     });
@@ -954,7 +914,7 @@ export class NetworkComponent implements OnInit {
 
       // show popup
       this.notificationService.show({
-        content: "Ethernet 2 saved.  Please wait for settings to take affect.",
+        content: "Ethernet 2 saved. Choose Apply saved settings to activate changes.",
         cssClass: "notification",
         position: { horizontal: "center", vertical: "top" },  // left/center/right, top/bottom
         type: { style: "success", icon: false },  // none, success, error, warning, info
@@ -981,7 +941,7 @@ export class NetworkComponent implements OnInit {
     this.eth1GridClose(sender);
 
     this.Eth1GridForm = this.formBuilder.group({
-      guid: [this.chance.guid()],
+      guid: [crypto.randomUUID()],
       address: ["", [Validators.required, Validators.pattern(this.ipRegex)]],
       cidr: ["", [Validators.required, Validators.min(1)]],
     });
@@ -1087,10 +1047,6 @@ export class NetworkComponent implements OnInit {
 
   async onSubmitWiFi(e: any) {
     try {
-      if (this.debug) {
-        this.logger.debug(`${this.logID}onSubmitWiFi >> e.value = ${JSON.stringify(e.value)}`);
-      }
-
       // validate
       if (!this.validateNetwork()) {
         return;
@@ -1109,11 +1065,12 @@ export class NetworkComponent implements OnInit {
       }
 
       // send data
-      await this.netplanGuiService.submitWiFi(e.value.gateway, e.value.addresses, nameservers, !this.wifiGridEnabled, e.value.ssid, e.value.ssidPassword);
+      await this.netplanGuiService.submitWiFi(e.value.gateway, e.value.addresses, nameservers, !this.wifiGridEnabled, e.value.ssid, e.value.ssidPassword, e.value.openNetwork);
+      this.WiFiForm.controls["ssidPassword"].reset("");
 
       // show popup
       this.notificationService.show({
-        content: "Wi-Fi saved.  Please wait for settings to take affect.",
+        content: "Wi-Fi saved. Choose Apply saved settings to activate changes.",
         cssClass: "notification",
         position: { horizontal: "center", vertical: "top" },  // left/center/right, top/bottom
         type: { style: "success", icon: false },  // none, success, error, warning, info
@@ -1140,7 +1097,7 @@ export class NetworkComponent implements OnInit {
     this.wifiGridClose(sender);
 
     this.WiFiGridForm = this.formBuilder.group({
-      guid: [this.chance.guid()],
+      guid: [crypto.randomUUID()],
       address: ["", [Validators.required, Validators.pattern(this.ipRegex)]],
       cidr: ["", [Validators.required, Validators.min(1)]],
     });

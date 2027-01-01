@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 
 // services
 import { NetplanGUIService } from "../netplan-gui.service";
@@ -15,6 +15,7 @@ import { environment } from '../../environments/environment';
     selector: 'app-commands',
     templateUrl: './commands.component.html',
     styleUrls: ['./commands.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CommandsComponent implements OnInit {
@@ -108,7 +109,7 @@ export class CommandsComponent implements OnInit {
 
       // show popup
       this.notificationService.show({
-        content: "You can now view all log files.",
+        content: "Log files restricted to their owner.",
         cssClass: "notification",
         position: { horizontal: "center", vertical: "top" },  // left/center/right, top/bottom
         type: { style: "success", icon: false },  // none, success, error, warning, info
@@ -222,7 +223,7 @@ export class CommandsComponent implements OnInit {
   async getEth0Status() {
     try {
       // show loading icon
-      this.loadingGetEth1Status = true;
+      this.loadingGetEth0Status = true;
 
       // submit
       const data: { "response": string } = await this.netplanGuiService.getEth0Status();
@@ -241,10 +242,10 @@ export class CommandsComponent implements OnInit {
       });
 
       // hide loading icon
-      this.loadingGetEth1Status = false;
+      this.loadingGetEth0Status = false;
     } catch (error: any) {
       this.logger.error(`${this.logID}getEth0Status >> error = ${error}`);
-      this.loadingGetEth1Status = false;
+      this.loadingGetEth0Status = false;
       throw new Error(error);
     }
   }
@@ -252,7 +253,7 @@ export class CommandsComponent implements OnInit {
   async getEth1Status() {
     try {
       // show loading icon
-      this.loadingGetEth0Status = true;
+      this.loadingGetEth1Status = true;
 
       // submit
       const data: { "response": string } = await this.netplanGuiService.getEth1Status();
@@ -271,10 +272,10 @@ export class CommandsComponent implements OnInit {
       });
 
       // hide loading icon
-      this.loadingGetEth0Status = false;
+      this.loadingGetEth1Status = false;
     } catch (error: any) {
-      this.logger.error(`${this.logID}getEth0Status >> error = ${error}`);
-      this.loadingGetEth0Status = false;
+      this.logger.error(`${this.logID}getEth1Status >> error = ${error}`);
+      this.loadingGetEth1Status = false;
       throw new Error(error);
     }
   }

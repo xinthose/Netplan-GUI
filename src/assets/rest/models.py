@@ -2,33 +2,33 @@
 # -*- coding: utf-8 -*-
 
 from pydantic import BaseModel
-from typing import List  # needed for python 3.8 and below
 
 
 class SubmitBridge(BaseModel):
     mac1: str
     mac2: str
     gateway: str
-    addresses: List[str]
-    nameservers: List[str]
+    addresses: list[str]
+    nameservers: list[str]
 
 
 class SubmitEth(BaseModel):
     mac: str
     dhcp: bool
     gateway: str
-    addresses: List[str]
-    nameservers: List[str]
+    addresses: list[str]
+    nameservers: list[str]
     deleteEth: bool
 
 
 class SubmitWiFi(BaseModel):
     gateway: str
-    addresses: List[str]
-    nameservers: List[str]
+    addresses: list[str]
+    nameservers: list[str]
     deleteWiFi: bool
     ssid: str
     ssidPassword: str
+    openNetwork: bool = False
 
 
 class UpdateStationWifi(BaseModel):
