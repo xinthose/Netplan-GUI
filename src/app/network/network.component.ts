@@ -282,6 +282,8 @@ export class NetworkComponent implements OnInit {
     });
 
     // set grid forms to empty objects
+    this.BridgeGridForm = this.formBuilder.group({});
+    this.WiFiGridForm = this.formBuilder.group({});
     this.Eth0GridForm = this.formBuilder.group({});
     this.Eth1GridForm = this.formBuilder.group({});
 
@@ -298,6 +300,7 @@ export class NetworkComponent implements OnInit {
         this.BridgeForm.controls["nameserver2"].patchValue("");
         this.BridgeForm.controls["addresses"].patchValue([]);
         this.bridgeGridData = [];
+        this.bridgeGridEditing = false;
       }
     });
     this.Eth0Form.get("enabled")!.valueChanges.subscribe((enabled: boolean) => {
@@ -306,57 +309,31 @@ export class NetworkComponent implements OnInit {
         // enable required fields
         this.Eth0Form.controls["mac"].enable();
         this.Eth0Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth0GridData = [];
       } else {
         // reset fields
         this.Eth0Form.controls["mac"].patchValue("");
-        this.Eth0Form.controls["dhcp"].patchValue(false);
-        this.Eth0Form.controls["gateway"].patchValue("");
-        this.Eth0Form.controls["nameserver1"].patchValue("");
-        this.Eth0Form.controls["nameserver2"].patchValue("");
-        this.Eth0Form.controls["addresses"].patchValue([]);
-        this.eth0GridData = [];
-
-        // disable required fields
         this.Eth0Form.controls["mac"].disable();
-        this.Eth0Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth0GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
+        // The DHCP handler also clears and disables static addressing.
+        this.Eth0Form.controls["dhcp"].patchValue(false);
       }
     });
     this.Eth0Form.get("dhcp")!.valueChanges.subscribe((dhcp: boolean) => {
       this.eth0DHCP = dhcp;
 
-      if (dhcp) {
+      if (dhcp || !this.eth0GridEnabled) {
         // reset fields
         this.Eth0Form.controls["gateway"].patchValue("");
         this.Eth0Form.controls["nameserver1"].patchValue("");
         this.Eth0Form.controls["nameserver2"].patchValue("");
         this.Eth0Form.controls["addresses"].patchValue([]);
         this.eth0GridData = [];
+        this.eth0GridEditing = false;
 
         // disable required fields
         this.Eth0Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth0GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
       } else {
         // enable required fields
         this.Eth0Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth0GridData = [];
       }
     });
     this.Eth1Form.get("enabled")!.valueChanges.subscribe((enabled: boolean) => {
@@ -365,56 +342,30 @@ export class NetworkComponent implements OnInit {
         // enable required fields
         this.Eth1Form.controls["mac"].enable();
         this.Eth1Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth1GridData = [];
       } else {
         // reset fields
         this.Eth1Form.controls["mac"].patchValue("");
-        this.Eth1Form.controls["dhcp"].patchValue(false);
-        this.Eth1Form.controls["gateway"].patchValue("");
-        this.Eth1Form.controls["nameserver1"].patchValue("");
-        this.Eth1Form.controls["nameserver2"].patchValue("");
-        this.Eth1Form.controls["addresses"].patchValue([]);
-        this.eth1GridData = [];
-
-        // disable required fields
         this.Eth1Form.controls["mac"].disable();
-        this.Eth1Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth1GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
+        // The DHCP handler also clears and disables static addressing.
+        this.Eth1Form.controls["dhcp"].patchValue(false);
       }
     });
     this.Eth1Form.get("dhcp")!.valueChanges.subscribe((dhcp: boolean) => {
       this.eth1DHCP = dhcp;
-      if (dhcp) {
+      if (dhcp || !this.eth1GridEnabled) {
         // reset fields
         this.Eth1Form.controls["gateway"].patchValue("");
         this.Eth1Form.controls["nameserver1"].patchValue("");
         this.Eth1Form.controls["nameserver2"].patchValue("");
         this.Eth1Form.controls["addresses"].patchValue([]);
         this.eth1GridData = [];
+        this.eth1GridEditing = false;
 
         // disable required fields
         this.Eth1Form.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.eth1GridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
       } else {
         // enable required fields
         this.Eth1Form.controls["addresses"].enable();
-
-        // clear fake data
-        this.eth1GridData = [];
       }
     });
     this.WiFiForm.get("enabled")!.valueChanges.subscribe((enabled: boolean) => {
@@ -423,9 +374,6 @@ export class NetworkComponent implements OnInit {
         // enable required fields
         this.WiFiForm.controls["ssid"].enable();
         this.WiFiForm.controls["addresses"].enable();
-
-        // clear fake data
-        this.wifiGridData = [];
       } else {
         // reset fields
         this.WiFiForm.controls["gateway"].patchValue("");
@@ -435,17 +383,11 @@ export class NetworkComponent implements OnInit {
         this.WiFiForm.controls["ssidPassword"].patchValue("");
         this.WiFiForm.controls["addresses"].patchValue([]);
         this.wifiGridData = [];
+        this.wifiGridEditing = false;
 
         // disable required fields
         this.WiFiForm.controls["ssid"].disable();
         this.WiFiForm.controls["addresses"].disable();
-
-        // push fake data to allow submit
-        this.wifiGridData.push({
-          "guid": "",
-          "address": "",
-          "cidr": 1,
-        });
       }
     });
   }

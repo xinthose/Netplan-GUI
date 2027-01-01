@@ -2,15 +2,19 @@
 
 ## Requirements
 
-- Python version 3.7+ ([FastAPI Requirements](https://fastapi.tiangolo.com/#requirements))
-  - Check with this command `python3 --version`
+- ([FastAPI Requirements](https://fastapi.tiangolo.com/#requirements))
 - Linux Operating System that uses Netplan to configure its network
   - Directory `/etc/netplan` should exist in your file system
 
 ## Install Linux Software
 
+- Install FastAPI: [Documentation](https://fastapi.tiangolo.com/#installation)
+  - Install `uv`: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+  - `source ~/.bashrc`  // reload bash configuration
+- Install the latest version of Node.js: [Documentation](https://nodejs.org/en/download)
+
 - `sudo apt update`
-- `sudo apt install npm nodejs php libapache2-mod-php apache2-utils python3-fastapi gunicorn python3-simplejson`
+- `sudo apt install apache2 php libapache2-mod-php`
 - `sudo npm i -g pm2`
 
 ## Install Netplan GUI
